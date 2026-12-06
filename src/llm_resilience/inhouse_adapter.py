@@ -7,6 +7,18 @@ from .transport import Transport
 from .types import CanonicalRequest, CanonicalResponse
 
 
+RESERVED_PAYLOAD_KEYS = frozenset(
+    {
+        "model",
+        "messages",
+        "max_completion_tokens",
+        "temperature",
+        "reasoning_effort",
+        "response_format",
+    }
+)
+
+
 class InHouseChatAdapter(LLMClient):
     def __init__(
         self,
@@ -25,23 +37,18 @@ class InHouseChatAdapter(LLMClient):
             "messages": request.messages,
         }
 
-        if request.max_output_tokens is not None:
-            if self.registry.supports(self.alias, "max_completion_tokens"):
-                payload["max_completion_tokens"] = request.max_output_tokens
+        parameters = (
+            ("max_output_tokens", "max_completion_tokens", "max_completion_tokens", request.max_output_tokens),
+            ("creativity", "temperature", "temperature", request.creativity),
+            ("reasoning_effort", "reasoning_effort", "reasoning_effort", request.reasoning_effort),
+        )
+        for canonical_name, capability_name, payload_name, value in parameters:
+            if value is None:
+                continue
+            if self.registry.supports(self.alias, capability_name):
+                payload[payload_name] = value
             else:
-                parameter_event(self.alias, model, "dropped", "max_output_tokens")
-
-        if request.creativity is not None:
-            if self.registry.supports(self.alias, "temperature"):
-                payload["temperature"] = request.creativity
-            else:
-                parameter_event(self.alias, model, "dropped", "temperature")
-
-        if request.reasoning_effort is not None:
-            if self.registry.supports(self.alias, "reasoning_effort"):
-                payload["reasoning_effort"] = request.reasoning_effort
-            else:
-                parameter_event(self.alias, model, "dropped", "reasoning_effort")
+                parameter_event(self.alias, model, "dropped", canonical_name)
 
         if request.json_schema is not None:
             if self.registry.supports(self.alias, "response_format"):
@@ -53,6 +60,9 @@ class InHouseChatAdapter(LLMClient):
                 parameter_event(self.alias, model, "dropped", "json_schema")
 
         for key, value in request.vendor_options.items():
+            if key in RESERVED_PAYLOAD_KEYS or not self.registry.supports(self.alias, key):
+                parameter_event(self.alias, model, "dropped", key)
+                continue
             payload[key] = value
             parameter_event(self.alias, model, "passthrough", key)
 

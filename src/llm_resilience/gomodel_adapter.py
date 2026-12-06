@@ -1,8 +1,7 @@
-from typing import Any
-
 from .inhouse_adapter import InHouseChatAdapter
 from .policy import CapabilityRegistry
 from .transport import Transport
+from .types import CanonicalRequest
 
 
 class GoModelCompatibilityAdapter(InHouseChatAdapter):
@@ -16,6 +15,6 @@ class GoModelCompatibilityAdapter(InHouseChatAdapter):
     ) -> None:
         super().__init__(transport, registry, alias)
 
-    def translate(self, request: Any) -> dict[str, Any]:
+    def translate(self, request: CanonicalRequest) -> dict[str, object]:
         payload = super().translate(request)
         return payload
