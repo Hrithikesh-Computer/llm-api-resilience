@@ -1,0 +1,30 @@
+import json
+
+import pytest
+
+from llm_resilience.policy import CapabilityRegistry
+
+
+REGISTRY = "config/capabilities.json"
+
+
+def test_alias_resolution():
+    registry = CapabilityRegistry(REGISTRY)
+    assert registry.resolve_model("reasoning") == "vendor-model-reasoning"
+
+
+def test_unknown_alias_is_explicit():
+    registry = CapabilityRegistry(REGISTRY)
+    with pytest.raises(ValueError, match="Unknown model alias"):
+        registry.resolve_model("missing")
+
+
+def test_unsupported_parameter_is_not_passed_through_canonically(tmp_path):
+    data = json.loads(open(REGISTRY, encoding="utf-8").read())
+    data["models"]["vendor-model-reasoning"]["unsupported"] = ["temperature"]
+    data["models"]["vendor-model-reasoning"]["supported"] = ["reasoning_effort"]
+    path = tmp_path / "capabilities.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    registry = CapabilityRegistry(path)
+    assert not registry.supports("reasoning", "temperature")

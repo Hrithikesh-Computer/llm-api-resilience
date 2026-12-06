@@ -1,0 +1,16 @@
+{
+  "request": {
+    "messages": [{"role": "user", "content": "Hello"}],
+    "max_output_tokens": 300,
+    "creativity": 0.2,
+    "reasoning_effort": "medium",
+    "json_schema": {"name": "answer", "strict": true, "schema": {"type": "object"}}
+  },
+  "payload": {
+    "model": "vendor-model-standard",
+    "messages": [{"role": "user", "content": "Hello"}],
+    "max_completion_tokens": 300,
+    "temperature": 0.2,
+    "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": true, "schema": {"type": "object"}}}
+  }
+}

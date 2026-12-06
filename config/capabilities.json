@@ -1,0 +1,19 @@
+{
+  "version": "2026-12-06-poc",
+  "aliases": {
+    "standard": "vendor-model-standard",
+    "reasoning": "vendor-model-reasoning"
+  },
+  "models": {
+    "vendor-model-standard": {
+      "surface": "chat_completions",
+      "supported": ["temperature", "max_completion_tokens", "response_format"],
+      "unsupported": ["reasoning_effort"]
+    },
+    "vendor-model-reasoning": {
+      "surface": "chat_completions",
+      "supported": ["reasoning_effort", "max_completion_tokens", "response_format"],
+      "unsupported": ["temperature", "top_p"]
+    }
+  }
+}
