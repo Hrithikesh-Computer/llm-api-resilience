@@ -205,6 +205,40 @@ def test_invalid_canonical_messages_are_rejected(messages):
         client.translate(CanonicalRequest(messages=messages))
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("max_output_tokens", -1),
+        ("max_output_tokens", True),
+        ("creativity", 2.1),
+        ("creativity", float("nan")),
+        ("creativity", float("inf")),
+        pytest.param("creativity", 10**400, id="creativity-huge-int"),
+        ("reasoning_effort", "extreme"),
+        ("reasoning_effort", []),
+        ("json_schema", []),
+        ("vendor_options", []),
+        ("trace_id", 17),
+    ],
+)
+def test_invalid_optional_canonical_fields_are_rejected_before_transport(
+    field, value
+):
+    transport = FakeTransport()
+    client = InHouseChatAdapter(
+        transport, CapabilityRegistry(REGISTRY), "standard"
+    )
+    request = CanonicalRequest(
+        messages=[{"role": "user", "content": "Hello"}],
+        **{field: value},
+    )
+
+    with pytest.raises(RequestValidationError):
+        client.generate(request)
+
+    assert transport.calls == []
+
+
 def test_prompt_injection_text_remains_untrusted_payload_not_tool_authority():
     transport = FakeTransport()
     client = InHouseChatAdapter(

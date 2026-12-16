@@ -44,3 +44,29 @@ def validate_request(request: CanonicalRequest) -> None:
             raise RequestValidationError(f"message {index} has an unsupported role")
         if not isinstance(message["content"], str):
             raise RequestValidationError(f"message {index} content must be a string")
+
+    if request.max_output_tokens is not None and (
+        isinstance(request.max_output_tokens, bool)
+        or not isinstance(request.max_output_tokens, int)
+        or request.max_output_tokens <= 0
+    ):
+        raise RequestValidationError("max_output_tokens must be a positive integer")
+    if request.creativity is not None and (
+        isinstance(request.creativity, bool)
+        or not isinstance(request.creativity, (int, float))
+        or not 0 <= request.creativity <= 2
+    ):
+        raise RequestValidationError("creativity must be a finite number from 0 to 2")
+    if request.reasoning_effort is not None and (
+        not isinstance(request.reasoning_effort, str)
+        or request.reasoning_effort not in {"low", "medium", "high"}
+    ):
+        raise RequestValidationError(
+            "reasoning_effort must be 'low', 'medium', or 'high'"
+        )
+    if request.json_schema is not None and not isinstance(request.json_schema, dict):
+        raise RequestValidationError("json_schema must be an object")
+    if not isinstance(request.vendor_options, dict):
+        raise RequestValidationError("vendor_options must be an object")
+    if request.trace_id is not None and not isinstance(request.trace_id, str):
+        raise RequestValidationError("trace_id must be a string")
