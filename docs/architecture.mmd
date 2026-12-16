@@ -1,9 +1,15 @@
 flowchart LR
+    subgraph untrusted["UNTRUSTED DATA"]
+        caller_input["Caller messages and options"]
+        provider_output["Provider response and error payload"]
+        capability_data["Illustrative capability profiles"]
+    end
     subgraph app["Business application boundary"]
         business["Business code"]
         request["CanonicalRequest"]
         port["LLMClient port"]
-        business --> request
+        business --> caller_input
+        caller_input --> request
         request --> port
     end
     subgraph local["Repository boundary"]
@@ -14,9 +20,10 @@ flowchart LR
         http["HttpTransport"]
         fake["FakeTransport"]
         tests["Translator and transport tests"]
-        response["CanonicalResponse"]
+        response["CanonicalResponse<br/>(text remains untrusted)"]
         port --> adapter
         config --> registry
+        capability_data --> config
         registry --> adapter
         adapter --> transport
         adapter --> response
@@ -29,4 +36,9 @@ flowchart LR
         endpoint["OpenAI-compatible API endpoint"]
     end
     http --> endpoint
-    endpoint --> http
+    endpoint --> provider_output
+    provider_output --> http
+    http -->|"untrusted response"| transport
+    transport --> adapter
+    note["No tools or tool execution are included in this package"]
+    local -.-> note

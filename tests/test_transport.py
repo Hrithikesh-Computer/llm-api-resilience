@@ -8,6 +8,9 @@ from llm_resilience.transport import (
     HttpStatusError,
     HttpTransport,
     InvalidResponseError,
+    MAX_REQUEST_BYTES,
+    RequestTooLargeError,
+    RequestValidationError,
     TransportNetworkError,
     TransportTimeoutError,
 )
@@ -99,3 +102,57 @@ def test_invalid_response_bodies_are_classified(monkeypatch, body):
 
     with pytest.raises(InvalidResponseError):
         transport.post("/chat/completions", {})
+
+
+def test_request_at_one_mibibyte_is_accepted(monkeypatch):
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda request, timeout: FakeResponse(b'{"ok": true}'),
+    )
+    transport = HttpTransport("https://example.test/v1", "test-key")
+    payload = {"content": "x" * (MAX_REQUEST_BYTES - len(b'{"content":""}'))}
+
+    assert transport.post("/chat/completions", payload) == {"ok": True}
+
+
+def test_request_over_one_mibibyte_is_rejected_before_network(monkeypatch):
+    def network_must_not_be_called(request, timeout):
+        raise AssertionError("oversized request reached the network")
+
+    monkeypatch.setattr("urllib.request.urlopen", network_must_not_be_called)
+    transport = HttpTransport("https://example.test/v1", "test-key")
+    payload = {"content": "x" * (MAX_REQUEST_BYTES - len(b'{"content":""}') + 1)}
+
+    with pytest.raises(RequestTooLargeError, match="1 MiB"):
+        transport.post("/chat/completions", payload)
+
+
+def test_request_size_limit_counts_utf8_bytes(monkeypatch):
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda request, timeout: pytest.fail("oversized request reached the network"),
+    )
+    transport = HttpTransport("https://example.test/v1", "test-key")
+    overhead = len(b'{"content":""}')
+    payload = {"content": "é" * ((MAX_REQUEST_BYTES - overhead) // 2 + 1)}
+
+    with pytest.raises(RequestTooLargeError):
+        transport.post("/chat/completions", payload)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"value": float("nan")},
+        {"value": object()},
+    ],
+)
+def test_non_json_request_payloads_are_rejected_before_network(monkeypatch, payload):
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda request, timeout: pytest.fail("invalid request reached the network"),
+    )
+    transport = HttpTransport("https://example.test/v1", "test-key")
+
+    with pytest.raises(RequestValidationError, match="valid JSON"):
+        transport.post("/chat/completions", payload)

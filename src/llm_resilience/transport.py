@@ -5,6 +5,11 @@ from typing import Any
 import urllib.error
 import urllib.request
 
+from .types import RequestValidationError
+
+
+MAX_REQUEST_BYTES = 1024 * 1024
+
 
 class TransportError(RuntimeError):
     """Base class for failures while sending or decoding a provider response."""
@@ -28,6 +33,30 @@ class InvalidResponseError(TransportError):
     pass
 
 
+class RequestTooLargeError(RequestValidationError):
+    pass
+
+
+def _serialize_payload(payload: dict[str, Any]) -> bytes:
+    if not isinstance(payload, dict):
+        raise RequestValidationError("request payload must be a JSON object")
+    try:
+        body = json.dumps(
+            payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+        ).encode("utf-8")
+    except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
+        raise RequestValidationError("request payload must be valid JSON") from exc
+    if len(body) > MAX_REQUEST_BYTES:
+        raise RequestTooLargeError(
+            "serialized request exceeds the 1 MiB (1048576-byte) limit"
+        )
+    return body
+
+
+def validate_payload_size(payload: dict[str, Any]) -> None:
+    _serialize_payload(payload)
+
+
 class Transport(ABC):
     @abstractmethod
     def post(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -40,9 +69,10 @@ class HttpTransport(Transport):
         self.api_key = api_key
 
     def post(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        body = _serialize_payload(payload)
         request = urllib.request.Request(
             f"{self.base_url}{url}",
-            data=json.dumps(payload).encode("utf-8"),
+            data=body,
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",

@@ -16,3 +16,10 @@ Describe the adapter, reliability, evaluation, or documentation change.
 - [ ] No credentials, private prompts, or customer data are included.
 - [ ] Claims are backed by source, tests, or reproducible evaluation results.
 - [ ] Cost, latency, and model-quality claims are omitted unless measured.
+
+## Risk and review
+
+- [ ] Input, output, timeout, and fallback behavior is explicit.
+- [ ] Tool and secret-handling risks are addressed.
+- [ ] Missing controls remain labeled as gaps rather than implemented.
+- [ ] Offline and live-provider evidence are distinguished.

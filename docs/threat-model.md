@@ -18,8 +18,25 @@
 | Information disclosure | Provider keys, sensitive prompts, or provider error bodies leak to logs or callers. | The key is sent in the HTTP authorization header; status errors omit the provider response body, covered by `test_http_status_error_exposes_status_without_body` in [`test_transport.py`](../tests/test_transport.py). | No prompt/response redaction, secret manager, key rotation, or data-minimization control exists. Callers must not submit data they are not authorized to send. |
 | Denial of service | Slow responses, large input, or repeated calls consume resources or exhaust provider quotas. | HTTP calls use a fixed 30-second timeout, asserted by `test_post_returns_json_object_and_sends_auth` in [`test_transport.py`](../tests/test_transport.py). | No request-size limit, rate limiter, retry/backoff, circuit breaker, or fallback exists. |
 | Elevation of privilege | A model response or vendor field is treated as authority to invoke an application action. | The package has no tool execution API; vendor-specific fields are capability-gated. | No least-privilege tool system exists here. Application integrations must authorize actions outside model output. |
-| Prompt injection / insecure output handling | Untrusted prompt text manipulates model behavior, or malformed model output is trusted. | The transport requires a JSON object; `generate` returns text and raw response data. | No prompt-injection defense, output schema enforcement, or safe rendering/execution layer is implemented. |
-| Dependency and data exposure | Dependency drift introduces vulnerable code, or prompts leave the caller's approved data boundary. | Tests use fake transport by default; live calls require caller configuration. | Dependencies are version-ranged, no CI dependency audit is configured, and the caller must assess provider retention and data handling. |
+| Prompt injection / insecure output handling | Untrusted prompt text manipulates model behavior, or malformed model output is trusted. | Canonical messages are shape-validated; provider choices and message content are structurally validated. Tool-execution fields are blocked. Focused offline tests cover these boundaries. | Prompt injection is not detected or neutralized; there is no semantic output-schema validator or safe rendering/execution layer. |
+| Dependency and data exposure | Dependency drift introduces vulnerable code, or prompts leave the caller's approved data boundary. | `uv.lock` pins the environment; the security workflow runs `pip-audit` and generates an SBOM. Parameter logs omit prompt/response content. | The workflow has not run on a remote repository; the caller must still assess provider retention, data handling, and key management. |
+
+## OWASP Top 10 for LLM Applications (2026)
+
+The mapping follows the OWASP 2026 list. It records applicability and tested boundaries, not certification or complete mitigations.
+
+| OWASP risk | Applicability and current evidence | Remaining gap |
+|---|---|---|
+| LLM01 Prompt Injection | Applicable to caller-supplied messages; tests confirm content remains data at this API boundary and does not create tool authority. | No prompt-injection detection or mitigation is implemented. |
+| LLM02 Sensitive Information Disclosure | Applicable; parameter logs exclude prompt and response content, and provider error bodies are omitted from status exceptions. | No redaction service, secret manager, key rotation, or provider-retention control. |
+| LLM03 Excessive Agency | The package has no tool runtime; `tools`, `tool_choice`, `functions`, `function_call`, and `parallel_tool_calls` cannot pass through `vendor_options`. | There is no application authorization layer because this package cannot execute actions. |
+| LLM04 Supply Chain | Applicable; dependency versions are locked and CI is configured for dependency audit and SBOM generation. | Remote workflow execution and resulting audit findings are not yet verified. |
+| LLM05 Data and Model Poisoning | Not applicable to this repository boundary; it contains no model training or data-ingestion pipeline. | No model or dataset provenance assessment is included. |
+| LLM06 Unbounded Consumption | Applicable; serialized JSON requests are capped at 1 MiB and HTTP calls have a 30-second timeout. | No request-rate, token, cost, or concurrency budget. |
+| LLM07 Misinformation | Applicable to model output, which is returned as untrusted text. | No factuality evaluation or grounding is implemented. |
+| LLM08 Hidden Context Exposure | Applicable to provider/model behavior; the adapter cannot inspect hidden provider context. | No provider-side context controls or leakage evaluation. |
+| LLM09 Vector and Embedding Weaknesses | Not applicable; there is no retrieval, vector store, or embedding path. | Reassess if retrieval is added. |
+| LLM10 Improper Output Handling | Applicable; malformed response structure is rejected before a canonical response is returned. | No semantic schema validation, safe renderer, or downstream execution boundary. |
 
 ## Control inventory
 
@@ -28,7 +45,9 @@
 | Capability configuration validation and explicit unsupported-field handling | Implemented and covered by registry/translator tests |
 | Provider HTTP timeout and normalized transport failures | Implemented and covered by transport tests |
 | Provider error-body omission from status exceptions | Implemented and covered by transport tests |
-| Input validation for prompts and outputs; redaction | Not implemented |
+| Canonical message validation and response-shape validation | Implemented and covered by focused offline tests; this is not semantic prompt/output safety |
+| Serialized request size limit | Implemented before the adapter invokes any transport and independently in HTTP transport at 1 MiB; exact-boundary and over-limit cases are tested |
+| Prompt/response redaction | Not implemented; current parameter logs do not include prompt or response values |
 | Retry with backoff; circuit breaker; rate limiting | Not implemented; each `generate` call makes one provider request |
 | Least-privilege tool access and audit logging | Not applicable to this port-only proof-of-concept; no tools or audit service are included |
 

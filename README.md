@@ -10,11 +10,17 @@ Source: [`docs/architecture.mmd`](docs/architecture.mmd).
 
 ```mermaid
 flowchart LR
+    subgraph untrusted["UNTRUSTED DATA"]
+        caller_input["Caller messages and options"]
+        provider_output["Provider response and error payload"]
+        capability_data["Illustrative capability profiles"]
+    end
     subgraph app["Business application boundary"]
         business["Business code"]
         request["CanonicalRequest"]
         port["LLMClient port"]
-        business --> request
+        business --> caller_input
+        caller_input --> request
         request --> port
     end
     subgraph local["Repository boundary"]
@@ -25,9 +31,10 @@ flowchart LR
         http["HttpTransport"]
         fake["FakeTransport"]
         tests["Translator and transport tests"]
-        response["CanonicalResponse"]
+        response["CanonicalResponse<br/>(text remains untrusted)"]
         port --> adapter
         config --> registry
+        capability_data --> config
         registry --> adapter
         adapter --> transport
         adapter --> response
@@ -40,28 +47,72 @@ flowchart LR
         endpoint["OpenAI-compatible API endpoint"]
     end
     http --> endpoint
-    endpoint --> http
+    endpoint --> provider_output
+    provider_output --> http
+    http -->|"untrusted response"| transport
+    transport --> adapter
+    note["No tools or tool execution are included in this package"]
+    local -.-> note
 ```
+
+### Deliberately Not Built
+
+- **Transparent provider interchangeability:** canonical types reduce coupling,
+  but capability profiles and payload behavior still require provider-specific
+  verification.
+- **Automatic retries, circuit breaking, or fallback:** the transport makes
+  one request so a timeout cannot silently duplicate generation work.
+- **Prompt-injection defenses, output schemas, or tool execution:** this package
+  is an API boundary, not an agent runtime; model text is not authorization.
+
+### How This Fails
+
+| Failure mode | Detection | What happens next |
+|---|---|---|
+| An alias or capability configuration is missing, malformed, or refers to an unknown model. | Registry validation raises an explicit configuration error; registry tests cover malformed profiles and aliases. | Correct the profile/alias and rerun offline tests. Do not fall back to a guessed provider model. |
+| An unsupported vendor option is supplied or a reserved field is tampered with. | The adapter gates supported fields and tests cover reserved-field protection and dropped options. | Inspect the selected capability profile and caller request; unsupported fields are dropped/logged rather than silently promoted. |
+| The provider times out or returns an HTTP failure. | The transport normalizes timeout/network/status failures; status errors omit the response body. | Propagate the typed failure. The library does not retry or fall back; the caller must apply its own deadline-aware policy or escalate. |
+| The provider response is malformed or lacks the expected shape. | Transport response validation raises `InvalidResponseError`; fake-transport tests exercise invalid responses. | Reject the response and let the caller decide whether to stop or request a new generation; do not parse it as a success-shaped fallback. |
+| Prompt injection or unsafe/malformed model text is treated as trusted instructions. | This package has no prompt-injection defense or output-schema enforcement, so detection must occur in the integrating application. | Treat prompt and response content as untrusted, validate before use, and require independent authorization/human review for high-risk actions. No tool call is available here. |
+
+### Decision Records
+
+- [ADR-001: Keep business code on a canonical client port](docs/adr/ADR-001-canonical-client-port.md)
+- [ADR-002: Gate translated parameters on explicit capabilities](docs/adr/ADR-002-explicit-capability-policy.md)
+- [ADR-003: Do not retry provider calls implicitly](docs/adr/ADR-003-no-implicit-retries.md)
 
 ## Limitations and Non-Goals
 
 - This is a proof-of-concept, not a production-ready client or reliability layer.
 - Requests are not retried. There is no circuit breaker, rate limiter, connection pool, or fallback provider.
-- The HTTP transport uses a fixed 30-second timeout and targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
+- The adapter rejects serialized JSON requests larger than 1 MiB before invoking a transport, and the HTTP transport independently enforces the same cap before network I/O. It uses a fixed 30-second timeout and targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
 - Capability profiles are illustrative configuration, not verified provider contracts. The LiteLLM- and GoModel-shaped adapters do not call or configure those products.
 - The package does not provide secret management, key rotation, distributed tracing, or guarantees about provider data retention.
 
 ## Security
 
 See [SECURITY.md](SECURITY.md) for private vulnerability reporting and [the threat model](docs/threat-model.md) for the controls evidenced by tests and the gaps that remain.
+See the [evidence ledger](docs/EVIDENCE.md) for claim-to-evidence links and the latest local verification status.
+
+### Adversarial Boundary Checks
+
+These are deterministic local tests of this API boundary, not tests of a live provider or model safety. The repository is public; this local checkout contains newer evidence than the live branch until changes are pushed, and GitHub Actions results are not yet remotely verified.
+
+| Attack or probe | Expected defense | Result |
+|---|---|---|
+| Prompt-injection text in a user message | Keep it as untrusted text; do not grant it tool authority. This is not a prompt-injection mitigation. | Pass: unchanged text is sent; no tool fields are added (`test_prompt_injection_text_remains_untrusted_payload_not_tool_authority`). |
+| Tool-argument or tool-field tampering through `vendor_options` | Never pass through tool-execution fields, even if a capability profile marks them supported. | Pass: all tested tool fields are omitted (`test_vendor_options_cannot_enable_tool_execution`). |
+| Serialized request just over 1 MiB | Reject before invoking any transport; accept the exact 1 MiB boundary. | Pass: adapter rejection and exact-limit/network-boundary cases (`test_oversized_canonical_request_is_rejected_before_transport`, `test_request_at_one_mibibyte_is_accepted`, `test_request_over_one_mibibyte_is_rejected_before_network`). |
+| Malformed provider choice/message/content | Raise `InvalidResponseError`; do not return a success-shaped empty response. | Pass: malformed-shape cases (`test_malformed_provider_choice_is_rejected`). |
+| Prompt/response secret-leak probe | Do not write prompt or model response values to parameter logs. | Pass: sentinels absent from captured logs (`test_prompt_and_provider_response_are_not_written_to_logs`). |
 
 ## Engineering evidence
 
 - [Offline adapter contract evaluation](docs/evaluations.md) measures request translation only; it is not an evaluation of model answer quality.
 - [Observability](docs/observability.md) documents the failure classes and current logging boundary.
 - [Reliability](docs/reliability.md) records implemented behavior and gaps.
-- Install the locked test environment with `make setup`; run `make test`, `make lint`, or `make eval`. Requires GNU Make and uv.
-- Read [CONTRIBUTING.md](CONTRIBUTING.md), [Engineering Principles](docs/engineering-principles.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) before proposing changes.
+- Install the locked test environment with `make setup`; run `make test`, `make lint`, `make eval`, or `make demo`. Requires GNU Make and uv.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md), [Engineering Principles](docs/engineering-principles.md), [Principles](docs/PRINCIPLES.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md) before proposing changes.
 
 ## Run tests
 
@@ -99,6 +150,7 @@ print(response.text)
 ```
 
 The transport appends `/chat/completions` to the base URL. Transport failures are reported as `HttpStatusError`, `TransportTimeoutError`, `TransportNetworkError`, or `InvalidResponseError`. This POC does not retry requests.
+Invalid canonical requests raise `RequestValidationError`; requests whose serialized body exceeds 1 MiB raise its `RequestTooLargeError` subtype before any transport is called.
 
 ## Key files
 
@@ -116,7 +168,7 @@ See `docs/POC.md` and `docs/POT.md`. Live API testing is intentionally disabled 
 
 The model names and capability records in `config/capabilities.json` are illustrative, not verified provider contracts. Verify each model and parameter against the provider before relying on the table. `LiteLLMCompatibilityAdapter` and `GoModelCompatibilityAdapter` currently exercise compatible payload shapes only; they do not call or configure those products directly.
 
-`vendor_options` is an escape hatch for provider-specific fields. A field is passed only when the selected model profile explicitly lists it as supported, and reserved request fields cannot be overridden. Prefer canonical request fields where available.
+`vendor_options` is an escape hatch for provider-specific fields. A field is passed only when the selected model profile explicitly lists it as supported, and reserved request fields cannot be overridden. Tool-execution fields are always dropped because this package has no tool runtime. Prefer canonical request fields where available.
 
 ## Rules
 
@@ -127,6 +179,10 @@ The model names and capability records in `config/capabilities.json` are illustr
 
 ## Lessons Learned / Trade-offs
 
+- I initially enforced the 1 MiB request cap only in `HttpTransport`, which
+  could allow oversized payloads to reach another transport implementation.
+  I moved equivalent serialized-size validation into the adapter translation
+  path and retained a defense in depth check in HTTP transport.
 - A canonical request boundary reduces vendor coupling, but it does not make
   provider behavior interchangeable or remove the need to verify capabilities.
 - Explicit capability allowlists make unsupported parameters visible and
@@ -141,4 +197,4 @@ The model names and capability records in `config/capabilities.json` are illustr
 
 - [hard-problems-polya](https://github.com/Hrithikesh-Computer/hard-problems-polya) demonstrates a structured reasoning and verification practice that is independent of this API adapter.
 - [median-two-sorted-arrays-polya](https://github.com/Hrithikesh-Computer/median-two-sorted-arrays-polya) explores how explicit input contracts shape algorithm selection and testing.
-- [production-agentic-ai](https://github.com/Hrithikesh-Computer/production-agentic-ai/tree/article-crm-local-evidence) studies broader agent reliability questions; this proof of concept is not integrated into that repository.
+- [production-agentic-ai](https://github.com/Hrithikesh-Computer/production-agentic-ai) places the LLM boundary problem in a broader agent reliability context; this proof of concept is not integrated into that repository.

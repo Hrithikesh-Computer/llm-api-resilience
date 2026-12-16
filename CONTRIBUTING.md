@@ -43,3 +43,11 @@ Use semantic versions (`MAJOR.MINOR.PATCH`) and matching `vX.Y.Z` tags for
 releases. Update [CHANGELOG.md](CHANGELOG.md) from verified changes, and tag
 only a reviewed, clean commit. The version in `pyproject.toml` is not evidence
 of a published release.
+
+## Good first issues
+
+Start with an issue labeled `good-first-issue` that targets a focused fake-
+transport test, documentation gap, or evaluation fixture. Read
+`docs/PRINCIPLES.md`, `ROADMAP.md`, and `docs/threat-model.md` before changing
+security or reliability behavior. The issue should name the exact test or
+`make eval` command that proves the change.

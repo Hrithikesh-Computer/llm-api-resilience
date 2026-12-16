@@ -1,6 +1,6 @@
 UV ?= uv
 
-.PHONY: setup test lint eval
+.PHONY: setup test lint eval demo evidence
 
 setup:
 	$(UV) sync --locked --extra test
@@ -13,3 +13,9 @@ lint:
 
 eval:
 	$(UV) run --locked --extra test python scripts/run_evals.py
+
+demo:
+	$(UV) run --locked --extra test python scripts/demo.py
+
+evidence:
+	$(UV) run --locked --extra test python scripts/update_evidence.py
