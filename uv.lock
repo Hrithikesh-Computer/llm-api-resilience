@@ -770,6 +770,32 @@ wheels = [
 ]
 
 [[package]]
+name = "hrithikesh-llm-api-resilience"
+version = "0.1.0"
+source = { editable = "." }
+
+[package.optional-dependencies]
+litellm = [
+    { name = "litellm" },
+]
+test = [
+    { name = "mypy" },
+    { name = "pip-audit" },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "litellm", marker = "extra == 'litellm'", specifier = ">=1.75" },
+    { name = "mypy", marker = "extra == 'test'", specifier = ">=2.3.1" },
+    { name = "pip-audit", marker = "extra == 'test'", specifier = ">=2.9.0" },
+    { name = "pytest", marker = "extra == 'test'", specifier = ">=8.0" },
+    { name = "ruff", marker = "extra == 'test'", specifier = ">=0.11" },
+]
+provides-extras = ["litellm", "test"]
+
+[[package]]
 name = "httpcore"
 version = "1.0.9"
 source = { registry = "https://pypi.org/simple" }
@@ -1228,32 +1254,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/c3/b0/0d014761897fd2abf2d7814d6793ebacaad2af9a2a66ea62d6b114d43722/litellm-1.113.5-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:ba14d1a3ea589cee77c79a6545a18fb95a9d1705c621976fc98637cc95f53eea", size = 56799753, upload-time = "2026-12-15T04:04:43.762Z" },
     { url = "https://files.pythonhosted.org/packages/dd/25/d1f4a0f98932aead1f07dfcd864cb5b1b63adf57e1aee77514c81d590a91/litellm-1.113.5-cp310-abi3-win_amd64.whl", hash = "sha256:e3ce902ff26438e53c041f46a241041ce30868c56b7dcdfbf50ba67ad422accc", size = 58967850, upload-time = "2026-12-15T04:04:49.549Z" },
 ]
-
-[[package]]
-name = "llm-api-resilience"
-version = "0.1.0"
-source = { editable = "." }
-
-[package.optional-dependencies]
-litellm = [
-    { name = "litellm" },
-]
-test = [
-    { name = "mypy" },
-    { name = "pip-audit" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "litellm", marker = "extra == 'litellm'", specifier = ">=1.75" },
-    { name = "mypy", marker = "extra == 'test'", specifier = ">=2.3.1" },
-    { name = "pip-audit", marker = "extra == 'test'", specifier = ">=2.9.0" },
-    { name = "pytest", marker = "extra == 'test'", specifier = ">=8.0" },
-    { name = "ruff", marker = "extra == 'test'", specifier = ">=0.11" },
-]
-provides-extras = ["litellm", "test"]
 
 [[package]]
 name = "markdown-it-py"

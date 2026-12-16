@@ -2,6 +2,27 @@
 
 A proof-of-concept for isolating business code from vendor wire formats and model capability changes. The implementation is intentionally small and is not production-ready.
 
+## Installation
+
+After its first successful PyPI release, install the distribution:
+
+```sh
+python -m pip install hrithikesh-llm-api-resilience
+```
+
+The distribution name is `hrithikesh-llm-api-resilience`; the import package remains
+`llm_resilience`. It has not been published yet.
+
+## Publishing
+
+The `publish-pypi.yml` workflow builds distributions and publishes only when a
+GitHub Release is published, using PyPI Trusted Publishing (OIDC). Before the
+first release, configure a PyPI pending publisher with owner
+`Hrithikesh-Computer`, repository `llm-api-resilience`, workflow
+`publish-pypi.yml`, and GitHub environment `pypi`. Recheck that the project
+name is still available when configuring the publisher. No upload has been
+made.
+
 ## Architecture
 
 Business code depends on `LLMClient.generate(CanonicalRequest)`. The in-house adapter maps canonical fields using the capability registry, then calls the transport port. The HTTP transport applies the request timeout and normalizes transport failures; offline tests use a fake transport. LiteLLM- and GoModel-shaped adapters are compatibility exercises, not configured product integrations.
