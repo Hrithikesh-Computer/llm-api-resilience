@@ -16,7 +16,7 @@ Requires GNU Make and `uv`. The evaluation checks adapter contracts offline with
 
 ## Architecture
 
-Business code depends on `LLMClient.generate(CanonicalRequest)`. The in-house adapter maps canonical fields using the capability registry, then calls the transport port. The HTTP transport applies the request timeout and normalizes transport failures; offline tests use a fake transport. LiteLLM- and GoModel-shaped adapters are compatibility exercises, not configured product integrations.
+Business code depends on `LLMClient.generate(CanonicalRequest)`. The in-house adapter maps canonical fields using the capability registry, then calls the transport port. The HTTP transport requires HTTPS, allows only same-origin HTTPS redirects, bounds request and response bodies, applies a fixed timeout, and normalizes transport failures; offline tests use a fake transport. LiteLLM- and GoModel-shaped adapters are compatibility exercises, not configured product integrations.
 
 Source: [`docs/architecture.mmd`](docs/architecture.mmd).
 
@@ -84,6 +84,8 @@ flowchart LR
 | An alias or capability configuration is missing, malformed, or refers to an unknown model. | Registry validation raises an explicit configuration error; registry tests cover malformed profiles and aliases. | Correct the profile/alias and rerun offline tests. Do not fall back to a guessed provider model. |
 | An unsupported vendor option is supplied or a reserved field is tampered with. | The adapter gates supported fields and tests cover reserved-field protection and dropped options. | Inspect the selected capability profile and caller request; unsupported fields are dropped/logged rather than silently promoted. |
 | The provider times out or returns an HTTP failure. | The transport normalizes timeout/network/status failures; status errors omit the response body. | Propagate the typed failure. The library does not retry or fall back; the caller must apply its own deadline-aware policy or escalate. |
+| The provider sends an oversized response, the configured endpoint is not HTTPS, or a redirect changes origin or downgrades to HTTP. | The HTTP transport reads at most 1 MiB plus one byte, rejects non-HTTPS base URLs before network I/O, and permits only same-origin HTTPS redirects. | Handle `ResponseTooLargeError` or correct the endpoint configuration; no response body is logged or credentials forwarded to another origin. |
+| A canonical request contains invalid output limits or sampling options. | Runtime validation rejects invalid token counts, creativity outside 0–2, unsupported reasoning levels, and malformed optional field types before transport. | Correct the request rather than relying on type hints or provider-side rejection. |
 | The provider response is malformed or lacks the expected shape. | Transport response validation raises `InvalidResponseError`; fake-transport tests exercise invalid responses. | Reject the response and let the caller decide whether to stop or request a new generation; do not parse it as a success-shaped fallback. |
 | Prompt injection or unsafe/malformed model text is treated as trusted instructions. | This package has no prompt-injection defense or output-schema enforcement, so detection must occur in the integrating application. | Treat prompt and response content as untrusted, validate before use, and require independent authorization/human review for high-risk actions. No tool call is available here. |
 
@@ -97,7 +99,7 @@ flowchart LR
 
 - This is a proof-of-concept, not a production-ready client or reliability layer.
 - Requests are not retried. There is no circuit breaker, rate limiter, connection pool, or fallback provider.
-- The adapter rejects serialized JSON requests larger than 1 MiB before invoking a transport, and the HTTP transport independently enforces the same cap before network I/O. It uses a fixed 30-second timeout and targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
+- The adapter rejects serialized JSON requests larger than 1 MiB before invoking a transport. The HTTP transport requires an absolute HTTPS base URL, permits only same-origin HTTPS redirects, and reads at most 1 MiB plus one response byte before rejecting an oversized response. It uses a fixed 30-second timeout and targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
 - Capability profiles are illustrative configuration, not verified provider contracts. The LiteLLM- and GoModel-shaped adapters do not call or configure those products.
 - The package does not provide secret management, key rotation, distributed tracing, or guarantees about provider data retention.
 
@@ -108,13 +110,16 @@ See the [evidence ledger](docs/EVIDENCE.md) for claim-to-evidence links and the 
 
 ### Adversarial Boundary Checks
 
-These are deterministic local tests of this API boundary, not tests of a live provider or model safety. The latest evidence is committed on the public branch; its Security workflow passed, while the scheduled Evidence Ledger workflow has not yet run.
+These are deterministic local tests of this API boundary, not tests of a live provider or model safety. Check the [public Security workflow history](https://github.com/Hrithikesh-Computer/llm-api-resilience/actions/workflows/security.yml) for remote status; a passing public-branch run does not verify unmerged local changes.
 
 | Attack or probe | Expected defense | Result |
 |---|---|---|
 | Prompt-injection text in a user message | Keep it as untrusted text; do not grant it tool authority. This is not a prompt-injection mitigation. | Pass: unchanged text is sent; no tool fields are added (`test_prompt_injection_text_remains_untrusted_payload_not_tool_authority`). |
 | Tool-argument or tool-field tampering through `vendor_options` | Never pass through tool-execution fields, even if a capability profile marks them supported. | Pass: all tested tool fields are omitted (`test_vendor_options_cannot_enable_tool_execution`). |
 | Serialized request just over 1 MiB | Reject before invoking any transport; accept the exact 1 MiB boundary. | Pass: adapter rejection and exact-limit/network-boundary cases (`test_oversized_canonical_request_is_rejected_before_transport`, `test_request_at_one_mibibyte_is_accepted`, `test_request_over_one_mibibyte_is_rejected_before_network`). |
+| Provider response exceeds 1 MiB or base URL uses HTTP | Reject the response and reject insecure or credential-bearing URL forms before network I/O. | Covered by `test_response_over_one_mibibyte_is_rejected` and `test_http_base_url_is_rejected_before_credentials_can_be_sent`. |
+| Redirect targets HTTP, another HTTPS origin, or a URL containing userinfo | Reject the redirect rather than downgrade TLS or forward authorization credentials elsewhere. | Pass: all three redirect targets are rejected by `test_redirects_cannot_downgrade_or_forward_credentials_to_another_origin`. |
+| Invalid optional canonical fields | Reject invalid values before transport rather than passing them to a provider. | Covered by `test_invalid_optional_canonical_fields_are_rejected_before_transport`. |
 | Malformed provider choice/message/content | Raise `InvalidResponseError`; do not return a success-shaped empty response. | Pass: malformed-shape cases (`test_malformed_provider_choice_is_rejected`). |
 | Prompt/response secret-leak probe | Do not write prompt or model response values to parameter logs. | Pass: sentinels absent from captured logs (`test_prompt_and_provider_response_are_not_written_to_logs`). |
 
@@ -161,8 +166,8 @@ response = client.generate(
 print(response.text)
 ```
 
-The transport appends `/chat/completions` to the base URL. Transport failures are reported as `HttpStatusError`, `TransportTimeoutError`, `TransportNetworkError`, or `InvalidResponseError`. This POC does not retry requests.
-Invalid canonical requests raise `RequestValidationError`; requests whose serialized body exceeds 1 MiB raise its `RequestTooLargeError` subtype before any transport is called.
+The transport appends `/chat/completions` to the base URL. Transport failures are reported as `HttpStatusError`, `TransportTimeoutError`, `TransportNetworkError`, `InvalidResponseError`, or `ResponseTooLargeError`. This POC does not retry requests.
+Invalid canonical requests raise `RequestValidationError`; requests whose serialized body exceeds 1 MiB raise its `RequestTooLargeError` subtype before any transport is called. HTTP responses are capped at 1 MiB.
 
 ## Key files
 
