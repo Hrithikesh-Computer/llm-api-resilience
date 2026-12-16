@@ -209,4 +209,4 @@ The model names and capability records in `config/capabilities.json` are illustr
 
 - [hard-problems-polya](https://github.com/Hrithikesh-Computer/hard-problems-polya) demonstrates a structured reasoning and verification practice that is independent of this API adapter.
 - [median-two-sorted-arrays-polya](https://github.com/Hrithikesh-Computer/median-two-sorted-arrays-polya) explores how explicit input contracts shape algorithm selection and testing.
-- [production-agentic-ai](https://github.com/Hrithikesh-Computer/production-agentic-ai) places the LLM boundary problem in a broader agent reliability context; this proof of concept is not integrated into that repository.
+- [agentic-ai-reliability-handbook](https://github.com/Hrithikesh-Computer/agentic-ai-reliability-handbook) places the LLM boundary problem in a broader agent reliability context; this proof of concept is not integrated into that repository.
