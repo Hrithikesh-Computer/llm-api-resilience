@@ -1,0 +1,82 @@
+[
+  {
+    "id": "standard-profile-maps-supported-fields",
+    "alias": "standard",
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Summarize this test fixture."
+        }
+      ],
+      "max_output_tokens": 64,
+      "creativity": 0.2
+    },
+    "expected_payload": {
+      "model": "vendor-model-standard",
+      "max_completion_tokens": 64,
+      "temperature": 0.2
+    },
+    "absent_payload_fields": [
+      "reasoning_effort"
+    ],
+    "expected_text": "ok",
+    "expected_finish_reason": "stop"
+  },
+  {
+    "id": "reasoning-profile-drops-unsupported-temperature",
+    "alias": "reasoning",
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return a concise rationale."
+        }
+      ],
+      "max_output_tokens": 96,
+      "creativity": 0.8,
+      "reasoning_effort": "high"
+    },
+    "expected_payload": {
+      "model": "vendor-model-reasoning",
+      "max_completion_tokens": 96,
+      "reasoning_effort": "high"
+    },
+    "absent_payload_fields": [
+      "temperature"
+    ],
+    "expected_text": "ok",
+    "expected_finish_reason": "stop"
+  },
+  {
+    "id": "reserved-vendor-options-cannot-replace-request-fields",
+    "alias": "standard",
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Keep the canonical request."
+        }
+      ],
+      "vendor_options": {
+        "model": "attacker-model",
+        "messages": [],
+        "temperature": 0.95
+      }
+    },
+    "expected_payload": {
+      "model": "vendor-model-standard",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Keep the canonical request."
+        }
+      ]
+    },
+    "absent_payload_fields": [
+      "temperature"
+    ],
+    "expected_text": "ok",
+    "expected_finish_reason": "stop"
+  }
+]
