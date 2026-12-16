@@ -1,6 +1,18 @@
 # LLM API Resilience
 
-A proof-of-concept for isolating business code from vendor wire formats and model capability changes. The implementation is intentionally small and is not production-ready.
+## At a glance
+
+A small proof-of-concept that isolates business code from LLM vendor wire formats and model capability changes.
+
+```sh
+make setup
+make test
+make eval
+```
+
+Requires GNU Make and `uv`. The evaluation checks adapter contracts offline with a fake transport.
+
+**Deliberately not:** a production-ready client or reliability layer, live provider/model verification, or an automatic retry/fallback system.
 
 ## Architecture
 
@@ -96,7 +108,7 @@ See the [evidence ledger](docs/EVIDENCE.md) for claim-to-evidence links and the 
 
 ### Adversarial Boundary Checks
 
-These are deterministic local tests of this API boundary, not tests of a live provider or model safety. The repository is public; this local checkout contains newer evidence than the live branch until changes are pushed, and GitHub Actions results are not yet remotely verified.
+These are deterministic local tests of this API boundary, not tests of a live provider or model safety. The latest evidence is committed on the public branch; its Security workflow passed, while the scheduled Evidence Ledger workflow has not yet run.
 
 | Attack or probe | Expected defense | Result |
 |---|---|---|
