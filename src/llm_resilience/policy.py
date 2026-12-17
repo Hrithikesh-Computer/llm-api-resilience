@@ -54,6 +54,16 @@ class CapabilityRegistry:
                         f"Capability profile for model {model!r} must define "
                         f"{capability_set} as a list of non-empty strings"
                     )
+            default_max_tokens = profile.get("default_max_tokens")
+            if default_max_tokens is not None and (
+                isinstance(default_max_tokens, bool)
+                or not isinstance(default_max_tokens, int)
+                or default_max_tokens <= 0
+            ):
+                raise ValueError(
+                    f"Default max_tokens for model {model!r} must be a "
+                    "positive integer"
+                )
 
     def resolve_model(self, alias: str) -> str:
         try:

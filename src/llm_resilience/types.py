@@ -1,5 +1,128 @@
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, Mapping, SupportsIndex
+
+
+class FrozenList(list):
+    """A list-compatible, deeply frozen container for canonical value objects."""
+
+    def __init__(self, values: Any = ()) -> None:
+        super().__init__(_freeze(value) for value in values)
+
+    def append(self, value: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def extend(self, values: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def insert(self, index: SupportsIndex, value: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def pop(self, index: SupportsIndex = -1) -> Any:
+        raise TypeError("FrozenList does not support mutation")
+
+    def remove(self, value: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def clear(self) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def reverse(self) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def sort(self, *args: Any, **kwargs: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def __setitem__(self, key: Any, value: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def __delitem__(self, key: Any) -> None:
+        raise TypeError("FrozenList does not support mutation")
+
+    def __iadd__(self, values: Any) -> Any:  # type: ignore[misc]
+        raise TypeError("FrozenList does not support mutation")
+
+    def __imul__(self, count: SupportsIndex) -> Any:  # type: ignore[override]
+        raise TypeError("FrozenList does not support mutation")
+
+
+class FrozenDict(dict):
+    """A dict-compatible, deeply frozen container for canonical value objects."""
+
+    def __init__(self, values: Mapping[Any, Any] | Any = ()) -> None:
+        if hasattr(values, "items"):
+            items = values.items()
+        else:
+            items = values
+        super().__init__((_freeze(key), _freeze(value)) for key, value in items)
+
+    def __setitem__(self, key: Any, value: Any) -> None:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def __delitem__(self, key: Any) -> None:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def clear(self) -> None:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def pop(self, key: Any, default: Any = None) -> Any:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def popitem(self) -> tuple[Any, Any]:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def setdefault(self, key: Any, default: Any = None) -> Any:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def update(self, *args: Any, **kwargs: Any) -> None:
+        raise TypeError("FrozenDict does not support mutation")
+
+    def __ior__(self, other: Any) -> Any:  # type: ignore[misc]
+        raise TypeError("FrozenDict does not support mutation")
+
+
+def _freeze(value: Any) -> Any:
+    if isinstance(value, FrozenDict):
+        return FrozenDict(value)
+    if isinstance(value, dict):
+        return FrozenDict(value)
+    if isinstance(value, FrozenList):
+        return FrozenList(value)
+    if isinstance(value, list):
+        return FrozenList(value)
+    if isinstance(value, tuple):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, set):
+        return frozenset(_freeze(item) for item in value)
+    if isinstance(value, frozenset):
+        return frozenset(_freeze(item) for item in value)
+    return value
+
+
+def _freeze_hashable(value: Any) -> Any:
+    if isinstance(value, dict):
+        return frozenset(
+            (_freeze_hashable(key), _freeze_hashable(item))
+            for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_hashable(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_hashable(item) for item in value)
+    try:
+        hash(value)
+    except TypeError:
+        return repr(value)
+    return value
+
+
+def _to_plain(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {_to_plain(key): _to_plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_to_plain(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        return [_to_plain(item) for item in value]
+    return value
 
 
 @dataclass(frozen=True)
@@ -12,6 +135,52 @@ class CanonicalRequest:
     vendor_options: dict[str, Any] = field(default_factory=dict)
     trace_id: str | None = None
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "messages", _freeze(self.messages))
+        object.__setattr__(self, "json_schema", _freeze(self.json_schema))
+        object.__setattr__(self, "vendor_options", _freeze(self.vendor_options))
+
+    def __hash__(self) -> int:
+        return hash(
+            tuple(
+                _freeze_hashable(getattr(self, field_name))
+                for field_name in (
+                    "messages",
+                    "max_output_tokens",
+                    "creativity",
+                    "reasoning_effort",
+                    "json_schema",
+                    "vendor_options",
+                    "trace_id",
+                )
+            )
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a plain, detached dictionary suitable for JSON serialization."""
+        return _to_plain(
+            {
+                "messages": self.messages,
+                "max_output_tokens": self.max_output_tokens,
+                "creativity": self.creativity,
+                "reasoning_effort": self.reasoning_effort,
+                "json_schema": self.json_schema,
+                "vendor_options": self.vendor_options,
+                "trace_id": self.trace_id,
+            }
+        )
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "CanonicalRequest":
+        if not isinstance(data, Mapping):
+            raise TypeError("CanonicalRequest.from_dict requires a mapping")
+        unknown = set(data) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError(
+                f"Unknown CanonicalRequest fields: {', '.join(sorted(unknown))}"
+            )
+        return cls(**dict(data))
+
 
 @dataclass(frozen=True)
 class CanonicalResponse:
@@ -21,6 +190,49 @@ class CanonicalResponse:
     usage: dict[str, int] = field(default_factory=dict)
     elapsed_ms: int | None = None
     cost_usd: float | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "raw", _freeze(self.raw))
+        object.__setattr__(self, "usage", _freeze(self.usage))
+
+    def __hash__(self) -> int:
+        return hash(
+            tuple(
+                _freeze_hashable(getattr(self, field_name))
+                for field_name in (
+                    "text",
+                    "finish_reason",
+                    "raw",
+                    "usage",
+                    "elapsed_ms",
+                    "cost_usd",
+                )
+            )
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a plain, detached dictionary suitable for JSON serialization."""
+        return _to_plain(
+            {
+                "text": self.text,
+                "finish_reason": self.finish_reason,
+                "raw": self.raw,
+                "usage": self.usage,
+                "elapsed_ms": self.elapsed_ms,
+                "cost_usd": self.cost_usd,
+            }
+        )
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "CanonicalResponse":
+        if not isinstance(data, Mapping):
+            raise TypeError("CanonicalResponse.from_dict requires a mapping")
+        unknown = set(data) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError(
+                f"Unknown CanonicalResponse fields: {', '.join(sorted(unknown))}"
+            )
+        return cls(**dict(data))
 
 
 class RequestValidationError(ValueError):

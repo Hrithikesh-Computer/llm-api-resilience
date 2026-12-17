@@ -1,10 +1,15 @@
 import time
 from typing import Any
 
-from .logging import parameter_event, structured_event
+from .logging import parameter_event, structured_event, transport_failure_event
 from .policy import CapabilityRegistry
 from .port import LLMClient
-from .transport import InvalidResponseError, Transport, validate_payload_size
+from .transport import (
+    InvalidResponseError,
+    Transport,
+    TransportError,
+    validate_payload_size,
+)
 from .types import CanonicalRequest, CanonicalResponse, validate_request
 
 
@@ -80,8 +85,17 @@ class InHouseChatAdapter(LLMClient):
         trace_id = structured_event("llm_request_started", request.trace_id)
         payload = self.translate(request)
         started = time.monotonic()
-        raw = self.transport.post("/chat/completions", payload)
-        elapsed_ms = round((time.monotonic() - started) * 1000)
+        try:
+            raw = self.transport.post("/chat/completions", payload)
+            elapsed_ms = round((time.monotonic() - started) * 1000)
+            return self._normalize_response(raw, trace_id, elapsed_ms)
+        except TransportError as error:
+            transport_failure_event(trace_id, error)
+            raise
+
+    def _normalize_response(
+        self, raw: dict[str, Any], trace_id: str, elapsed_ms: int
+    ) -> CanonicalResponse:
         choices = raw.get("choices")
         if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
             raise InvalidResponseError("LLM provider response must contain a choice")

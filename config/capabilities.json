@@ -2,7 +2,8 @@
   "version": "2026-12-06-poc",
   "aliases": {
     "standard": "vendor-model-standard",
-    "reasoning": "vendor-model-reasoning"
+    "reasoning": "vendor-model-reasoning",
+    "anthropic": "anthropic-claude-standard"
   },
   "models": {
     "vendor-model-standard": {
@@ -14,6 +15,12 @@
       "surface": "chat_completions",
       "supported": ["reasoning_effort", "max_completion_tokens", "response_format"],
       "unsupported": ["temperature", "top_p"]
+    },
+    "anthropic-claude-standard": {
+      "surface": "messages",
+      "supported": ["max_tokens", "temperature"],
+      "unsupported": ["reasoning_effort", "response_format", "top_p"],
+      "default_max_tokens": 1024
     }
   }
 }

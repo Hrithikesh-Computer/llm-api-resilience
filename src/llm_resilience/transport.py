@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 import json
+import math
 import socket
 from typing import Any
 import urllib.error
@@ -43,6 +44,33 @@ class RequestTooLargeError(RequestValidationError):
     pass
 
 
+def validate_timeout(timeout: float) -> float:
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        raise RequestValidationError("timeout must be a positive finite number")
+    try:
+        normalized = float(timeout)
+    except OverflowError as exc:
+        raise RequestValidationError(
+            "timeout must be a positive finite number"
+        ) from exc
+    if not math.isfinite(normalized) or normalized <= 0:
+        raise RequestValidationError("timeout must be a positive finite number")
+    return normalized
+
+
+def is_retryable_error(error: TransportError) -> bool:
+    """Classify transient failures; this does not imply a request is safe to replay."""
+    if isinstance(error, (TransportTimeoutError, TransportNetworkError)):
+        return True
+    if isinstance(error, HttpStatusError):
+        return (
+            error.status_code == 408
+            or error.status_code == 429
+            or 500 <= error.status_code <= 599
+        )
+    return False
+
+
 class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
         source = urlsplit(request.full_url)
@@ -70,7 +98,7 @@ class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
         )
 
 
-def _open_url(request: urllib.request.Request, timeout: int):
+def _open_url(request: urllib.request.Request, timeout: float):
     opener = urllib.request.build_opener(_HTTPSOnlyRedirectHandler())
     return opener.open(request, timeout=timeout)
 
@@ -102,7 +130,7 @@ class Transport(ABC):
 
 
 class HttpTransport(Transport):
-    def __init__(self, base_url: str, api_key: str) -> None:
+    def __init__(self, base_url: str, api_key: str, timeout: float = 30.0) -> None:
         if not isinstance(base_url, str):
             raise RequestValidationError("base_url must be a string")
         try:
@@ -125,6 +153,7 @@ class HttpTransport(Transport):
             )
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
+        self.timeout = validate_timeout(timeout)
 
     def post(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
         body = _serialize_payload(payload)
@@ -138,7 +167,7 @@ class HttpTransport(Transport):
             method="POST",
         )
         try:
-            with _open_url(request, timeout=30) as response:
+            with _open_url(request, timeout=self.timeout) as response:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as exc:
             raise HttpStatusError(exc.code) from exc

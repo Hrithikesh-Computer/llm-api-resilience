@@ -3,6 +3,8 @@ import json
 import uuid
 from typing import Any
 
+from .transport import HttpStatusError, TransportError
+
 logger = logging.getLogger("llm_resilience")
 
 
@@ -27,3 +29,10 @@ def parameter_event(alias: str, model: str, action: str, parameter: str, details
         parameter,
         details or {},
     )
+
+
+def transport_failure_event(trace_id: str, error: TransportError) -> None:
+    fields: dict[str, Any] = {"error_type": type(error).__name__}
+    if isinstance(error, HttpStatusError):
+        fields["status_code"] = error.status_code
+    structured_event("llm_request_failed", trace_id, **fields)

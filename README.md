@@ -37,7 +37,7 @@ made.
 
 ## Architecture
 
-Business code depends on `LLMClient.generate(CanonicalRequest)`. The in-house adapter maps canonical fields using the capability registry, then calls the transport port. The HTTP transport requires HTTPS, allows only same-origin HTTPS redirects, bounds request and response bodies, applies a fixed timeout, and normalizes transport failures; offline tests use a fake transport. LiteLLM- and GoModel-shaped adapters are compatibility exercises, not configured product integrations.
+Business code depends on `LLMClient.generate(CanonicalRequest)`. The in-house adapter maps canonical fields using the capability registry, then calls the transport port. HTTP transports require HTTPS, allow only same-origin HTTPS redirects, bound request and response bodies to 1 MiB, apply a configurable per-operation timeout (30 seconds by default), and normalize transport failures; offline tests use fake transports. LiteLLM- and GoModel-shaped adapters are compatibility exercises, not configured product integrations.
 
 Source: [`docs/architecture.mmd`](docs/architecture.mmd).
 
@@ -119,8 +119,9 @@ flowchart LR
 ## Limitations and Non-Goals
 
 - This is a proof-of-concept, not a production-ready client or reliability layer.
-- Requests are not retried. There is no circuit breaker, rate limiter, connection pool, or fallback provider.
-- The adapter rejects serialized JSON requests larger than 1 MiB before invoking a transport. The HTTP transport requires an absolute HTTPS base URL, permits only same-origin HTTPS redirects, and reads at most 1 MiB plus one response byte before rejecting an oversized response. It uses a fixed 30-second timeout and targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
+- Requests are not retried. There is no circuit breaker, rate limiter, connection pool, or fallback provider. `is_retryable_error()` is only a transient-failure classification; it does not mean replay is safe.
+- HTTP transport timeout defaults to 30 seconds and may be configured per transport. It is the underlying blocking operation timeout, not a total request deadline; synchronous requests have no cancellation API.
+- The adapter rejects serialized JSON requests larger than 1 MiB before invoking a transport, and the HTTP transport independently enforces the same request cap before network I/O. It requires an absolute HTTPS base URL, permits only same-origin HTTPS redirects, and reads at most 1 MiB plus one response byte before rejecting an oversized response. It targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
 - Capability profiles are illustrative configuration, not verified provider contracts. The LiteLLM- and GoModel-shaped adapters do not call or configure those products.
 - The package does not provide secret management, key rotation, distributed tracing, or guarantees about provider data retention.
 
@@ -190,6 +191,118 @@ print(response.text)
 The transport appends `/chat/completions` to the base URL. Transport failures are reported as `HttpStatusError`, `TransportTimeoutError`, `TransportNetworkError`, `InvalidResponseError`, or `ResponseTooLargeError`. This POC does not retry requests.
 Invalid canonical requests raise `RequestValidationError`; requests whose serialized body exceeds 1 MiB raise its `RequestTooLargeError` subtype before any transport is called. HTTP responses are capped at 1 MiB.
 
+## Canonical value-object guarantees
+
+`CanonicalRequest` and `CanonicalResponse` are frozen dataclasses. Their nested
+dictionary and list values are copied at construction and then frozen recursively
+using list-/dict-compatible wrappers:
+
+- Mutating an original caller-owned list or dictionary after construction does
+  not change the canonical value.
+- Normal in-place operations on nested lists and dictionaries raise `TypeError`
+  instead of changing the canonical value.
+- The wrappers remain `list` and `dict` subclasses, so existing indexing,
+  iteration, equality, adapter payload assembly, and JSON serialization patterns
+  remain compatible.
+- `to_dict()` returns plain detached dictionaries for JSON and persistence.
+- `from_dict()` reconstructs canonical values after accepting plain mappings.
+- Canonical dataclasses support equality and hashing for JSON-compatible nested
+  data.
+
+These guarantees are for normal Python mutation APIs. They are not a security
+boundary against deliberate use of base-class bypass methods or arbitrary
+callable objects stored outside JSON-compatible canonical fields. There is no
+schema registry that validates every nested vendor or provider value; the
+existing validation rules remain the contract for canonical fields.
+
+The result is a standard-library-only snapshot: constructor inputs are copied,
+the value object cannot be reassigned at the top level, nested containers cannot
+be mutated through normal APIs, and JSON conversion can be explicit or delegated
+to `json.dumps()` through the plain dictionaries returned by `to_dict()`.
+
+## Second provider adapter: Anthropic Messages
+
+The repository includes a deterministic Anthropic Messages compatibility
+adapter. It demonstrates that one canonical request can reach a genuinely
+different provider wire format without changing business-code call sites:
+
+- [AnthropicMessagesAdapter](src/llm_resilience/anthropic_adapter.py) owns
+  Anthropic request/response translation.
+- [AnthropicMessagesTransport](src/llm_resilience/anthropic_transport.py)
+  owns the `/v1/messages` endpoint, `x-api-key`, API version header, and
+  existing HTTPS/body/error controls.
+- [Shared provider contract tests](tests/test_shared_provider_contract.py)
+  exercise both the OpenAI-compatible and Anthropic paths with fake transports.
+
+### Supported canonical capabilities
+
+| Canonical capability | OpenAI-shaped adapter | Anthropic Messages adapter |
+|---|---|---|
+| Messages and text | Supported | Supported; system/developer messages become the Anthropic `system` field |
+| Maximum output tokens | Profile-gated `max_completion_tokens` | Profile-gated `max_tokens`; omission uses `default_max_tokens` |
+| Creativity | Profile-gated `temperature` | Profile-gated `temperature`, only for values from 0 through 1 |
+| Trace ID | Logged only | Logged only |
+| Text response | Supported | Text blocks are concatenated |
+| Finish reason | Provider value retained | Common stop reasons normalized |
+| Token usage | OpenAI-style keys normalized | Anthropic input/output keys normalized to canonical usage |
+
+### Unsupported or provider-specific capabilities
+
+- Reasoning effort: provider-specific behavior is not normalized. It is dropped
+  and logged unless a future profile and adapter contract explicitly defines it.
+- JSON schema: provider structured-output formats are not normalized and are
+  dropped.
+- Tool calls and tool-choice fields: always unavailable in this package.
+- Provider-specific vendor options: passed only when the selected profile lists
+  the exact option as supported; reserved fields are always blocked.
+- Anthropic-specific credentials, API version, endpoint path, stop reasons,
+  content blocks, and system-message placement remain provider adapter concerns.
+
+The Anthropic adapter is a mockable HTTP POC, not a claim of live provider
+compatibility. Unit tests use deterministic fake transports. A live call would
+require separate credentials and opt-in provider-contract verification.
+
+## Provider-independent contract suite
+
+The shared provider contract suite parametrizes:
+
+- In-house OpenAI-compatible adapter
+- LiteLLM compatibility adapter
+- GoModel compatibility adapter
+- Anthropic Messages adapter
+
+It reuses the same cases for valid and invalid requests, missing fields,
+unsupported/provider-specific parameters, usage, finish reasons, malformed
+responses, normalized transport errors, timeouts, and retryability. Adapter-
+specific response and request shapes remain in separate provider-specific tests
+and fixtures rather than being hidden behind stronger abstraction.
+
+The suite asserts only the canonical behavior shared by adapters. It does not
+implement retries or claim live provider compatibility. `is_retryable_error`
+classifies normalized failures for callers; the library still makes one request
+per `generate` call.
+
+## Resilience boundary
+
+| Capability | Status | Behavior |
+|---|---|---|
+| Timeout | Implemented | Configurable positive finite per-operation timeout, 30 seconds by default; not a total deadline |
+| Error normalization | Implemented | HTTP status, timeout, network, invalid JSON/shape, and oversized-response errors are typed |
+| Retry classification | Implemented, advisory only | Timeout/network errors and HTTP 408, 429, and 5xx are transient; this says nothing about duplicate-generation safety |
+| Automatic retry, backoff, jitter | Not implemented | One attempt per `generate`; no exponential backoff or jitter |
+| Rate limiting | Not implemented | 429 is classified, but no local or distributed limiter/budget exists |
+| Circuit breaker | Not implemented | No breaker state or half-open probing |
+| Cancellation/deadline propagation | Not implemented | Synchronous HTTP call cannot be cancelled via the client API; timeout is per blocking operation |
+| Duplicate-request protection | Not implemented | No idempotency key or provider-independent deduplication |
+| Observability | Basic | Start, success, and normalized failure events include trace ID; failure logs contain error type and HTTP status only, not request/response data |
+| Provider fallback | Not implemented | Failures propagate; no automatic provider selection or failover |
+
+Generation is a POST and a timeout cannot reveal whether the provider already
+completed or billed the request. The client therefore does not automatically
+retry even when the error is classified transient. Any future retry feature
+requires explicit provider-supported idempotency semantics, bounded deadline
+and budget handling, and failure-injection tests before it can replay requests.
+
 ## Key files
 
 - `src/llm_resilience/types.py`: canonical request and response types
@@ -211,7 +324,7 @@ The model names and capability records in `config/capabilities.json` are illustr
 ## Rules
 
 - No vendor fields in business code or prompt records.
-- Capability overrides take precedence over third-party tables.
+- Repository-owned capability profiles are the current policy source; no third-party capability table or dynamic discovery is integrated.
 - Every dropped or remapped parameter is logged with alias and concrete model.
 - Model swaps require a configuration change, not a business-code deployment.
 

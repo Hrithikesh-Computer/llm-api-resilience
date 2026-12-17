@@ -11,6 +11,8 @@ Use one chat completion use case with token limit, creativity, reasoning effort,
 3. Simulate renamed fields, removed parameters, and new parameters.
 4. Simulate an adopted-tool stale table: the tool claims temperature is supported while the override says it is unsupported.
 5. Record exactly which files change for every simulated event.
+6. Exercise an Anthropic Messages-shaped adapter with deterministic fixtures
+   against the same canonical request and response types.
 
 ## Pass criteria
 

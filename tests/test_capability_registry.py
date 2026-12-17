@@ -58,3 +58,13 @@ def test_missing_surface_is_rejected_at_load_time(tmp_path):
 
     with pytest.raises(ValueError, match="non-empty surface string"):
         CapabilityRegistry(path)
+
+
+def test_invalid_anthropic_default_max_tokens_is_rejected(tmp_path):
+    data = json.loads(open(REGISTRY, encoding="utf-8").read())
+    data["models"]["anthropic-claude-standard"]["default_max_tokens"] = 0
+    path = tmp_path / "capabilities.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="[Dd]efault max_tokens"):
+        CapabilityRegistry(path)
