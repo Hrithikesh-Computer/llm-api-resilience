@@ -14,6 +14,16 @@ Requires GNU Make and `uv`. The evaluation checks adapter contracts offline with
 
 **Deliberately not:** a production-ready client or reliability layer, live provider/model verification, or an automatic retry/fallback system.
 
+### Provider support at a glance
+
+| Capability | In-house / OpenAI-shaped | Anthropic Messages | LiteLLM and GoModel-shaped |
+|---|---|---|---|
+| Canonical messages and text | Supported | Supported | Compatibility payload only |
+| Output token limit | Profile-gated | Profile-gated `max_tokens` | Profile-gated where defined |
+| Temperature / sampling | Profile-gated | Profile-gated, 0–1 | Profile-gated |
+| Tool use and structured output | Unsupported | Unsupported | Unsupported |
+| Live provider validation | Not performed | Not performed | Not performed |
+
 ## Installation
 
 After its first successful PyPI release, install the distribution:
