@@ -23,6 +23,27 @@ python scripts/run_evals.py 1.0
 
 CI uses a threshold of `1.0`; any deterministic contract case failure exits non-zero.
 
+## Walkthrough: trace one canonical request
+
+The following path is the quickest way to understand the adapter boundary without credentials or network access:
+
+1. Read the canonical request and response models in `src/llm_resilience/`.
+2. Inspect the client port and the selected adapter. Business code should depend on the canonical interface, not a provider-specific payload.
+3. Inspect `config/capabilities.json` and confirm which optional fields are permitted for the selected illustrative profile.
+4. Follow the adapter's translation into the provider-shaped request.
+5. Run `make test` and `make eval`. The tests use a fake transport, so the run is deterministic and offline.
+6. Inspect the normalized response and typed failure cases. Confirm that an HTTP failure or timeout is surfaced rather than silently retried.
+
+| Step | Inspect | Verification question |
+|---|---|---|
+| Canonical contract | Request/response models | Are provider-specific fields absent from business code? |
+| Capability selection | Capability registry | Are unsupported options explicitly gated? |
+| Translation | Provider adapter | Are canonical fields mapped deliberately? |
+| Transport | HTTP transport and fake transport | Are HTTPS, redirect, size and timeout boundaries enforced? |
+| Normalization | Response/error mapping | Are malformed responses rejected? |
+
+**Boundary:** this walkthrough verifies the repository's offline adapter contract only. It does not call OpenAI, Anthropic, LiteLLM or GoModel, and does not establish live compatibility or answer quality.
+
 ## Results
 
 | Evaluation slice | Result | Failure modes exercised | Provider cost / latency |
