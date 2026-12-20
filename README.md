@@ -359,3 +359,11 @@ The model names and capability records in `config/capabilities.json` are illustr
 - [hard-problems-polya](https://github.com/Hrithikesh-Computer/hard-problems-polya) demonstrates a structured reasoning and verification practice that is independent of this API adapter.
 - [median-two-sorted-arrays-polya](https://github.com/Hrithikesh-Computer/median-two-sorted-arrays-polya) explores how explicit input contracts shape algorithm selection and testing.
 - [production-agentic-ai](https://github.com/Hrithikesh-Computer/production-agentic-ai) places the LLM boundary problem in a broader agent reliability context; this proof of concept is not integrated into that repository.
+
+## How this repository connects to the wider research portfolio
+
+This repository isolates application code from LLM provider wire formats and capability changes. It complements [Production Agentic AI](https://github.com/Hrithikesh-Computer/production-agentic-ai): the latter investigates agent authority, approval, and recovery boundaries; this repository investigates the provider/client and transport boundary. They remain independent projects and are not presented as a shared deployed stack.
+
+Use [Research Prerequisites](https://github.com/Hrithikesh-Computer/research-prerequisites) for cross-cutting research design and evidence practices. Public project metadata and relationship mapping are maintained separately in [GitHub Research Visibility](https://github.com/Hrithikesh-Computer/github-research-visibility).
+
+For the maintained cross-repository catalog and relationship contract, see the [ecosystem integration guide](https://github.com/Hrithikesh-Computer/github-research-visibility/blob/main/docs/ECOSYSTEM_INTEGRATION.md).
