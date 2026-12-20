@@ -135,6 +135,28 @@ flowchart LR
 - Capability profiles are illustrative configuration, not verified provider contracts. The LiteLLM- and GoModel-shaped adapters do not call or configure those products.
 - The package does not provide secret management, key rotation, distributed tracing, or guarantees about provider data retention.
 
+
+## Relationship to the wider research portfolio
+
+This repository isolates the provider-facing API boundary. It complements
+[production-agentic-ai](https://github.com/Hrithikesh-Computer/production-agentic-ai),
+which studies agent orchestration, authority, approval, and recovery boundaries:
+the two repositories address adjacent system layers, but neither is a deployed
+integration of the other.
+
+The broader
+[research-prerequisites](https://github.com/Hrithikesh-Computer/research-prerequisites)
+guide provides methodology for experimental design, evidence appraisal, and
+reproducibility. The
+[hard-problems-polya](https://github.com/Hrithikesh-Computer/hard-problems-polya)
+repository explores a separate correctness-oriented problem-solving workflow.
+
+For the canonical public project catalog, typed relationship graph, and
+portfolio synchronization boundaries, see the
+[ecosystem integration guide](https://github.com/Hrithikesh-Computer/github-research-visibility/blob/main/docs/ECOSYSTEM_INTEGRATION.md).
+These links describe research relationships only; they do not imply shared
+runtime dependencies or live provider integration.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for private vulnerability reporting and [the threat model](docs/threat-model.md) for the controls evidenced by tests and the gaps that remain.
