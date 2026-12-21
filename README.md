@@ -1,6 +1,8 @@
 # LLM API Resilience
 
 > **Portfolio pillar 02 — LLM infrastructure and provider abstraction.** A proof-of-concept that isolates business code from LLM vendor wire formats and model capability changes.
+>
+> **Also contributes to pillar 03 — Reliability, observability and evaluation:** bounded transport, normalized failures, adversarial contract tests, and documented observability limits.
 
 ## At a glance
 
