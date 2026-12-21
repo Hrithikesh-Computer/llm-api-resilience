@@ -397,3 +397,21 @@ This repository isolates application code from LLM provider wire formats and cap
 Use [Research Prerequisites](https://github.com/Hrithikesh-Computer/research-prerequisites) for cross-cutting research design and evidence practices. Public project metadata and relationship mapping are maintained separately in [GitHub Research Visibility](https://github.com/Hrithikesh-Computer/github-research-visibility).
 
 For the maintained cross-repository catalog and relationship contract, see the [ecosystem integration guide](https://github.com/Hrithikesh-Computer/github-research-visibility/blob/main/docs/ECOSYSTEM_INTEGRATION.md).
+
+## Citing this work
+
+If you use this proof of concept in research or engineering work, cite the software. GitHub can render the citation metadata from [CITATION.cff](CITATION.cff).
+
+**BibTeX (repository version):**
+
+```bibtex
+@software{nimje_llm_api_resilience,
+  author  = {Ritikesh Nimje},
+  title   = {LLM API Resilience},
+  url     = {https://github.com/Hrithikesh-Computer/llm-api-resilience},
+  version = {0.1.0}
+}
+```
+
+No DOI is claimed for the moving repository branch. Cite a DOI-bearing archived release when one is available. This is a proof of concept, not a claim of live-provider or production reliability validation.
+
