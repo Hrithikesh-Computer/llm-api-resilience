@@ -1,5 +1,7 @@
 # LLM API Resilience
 
+> **Portfolio pillar 02 — LLM infrastructure and provider abstraction.** A proof-of-concept that isolates business code from LLM vendor wire formats and model capability changes.
+
 ## At a glance
 
 A small proof-of-concept that isolates business code from LLM vendor wire formats and model capability changes.
