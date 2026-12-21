@@ -102,6 +102,10 @@ flowchart LR
     local -.-> note
 ```
 
+### Optional observability instrumentation
+
+The [`InstrumentedTransport`](docs/observability.md) accepts an OpenTelemetry tracer from the host application and emits low-cardinality request spans without prompt, completion, header, or credential attributes. Its fake-tracer tests establish local instrumentation behavior only; OTLP collector and non-production validation remain external.
+
 ### Deliberately Not Built
 
 - **Transparent provider interchangeability:** canonical types reduce coupling,
