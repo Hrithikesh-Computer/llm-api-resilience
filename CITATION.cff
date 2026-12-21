@@ -4,7 +4,7 @@ title: "LLM API Resilience"
 abstract: "A proof of concept for provider-independent LLM request and response contracts, bounded transport, normalized failures, and offline contract evaluation."
 authors:
   - family-names: "Nimje"
-    given-names: "Ritikesh Vijay"
+    given-names: "Ritikesh"
 version: "0.1.0"
 license: "MIT"
 repository-code: "https://github.com/Hrithikesh-Computer/llm-api-resilience"
