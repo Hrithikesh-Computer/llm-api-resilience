@@ -443,7 +443,8 @@ No DOI is claimed for the moving repository branch. Cite a DOI-bearing archived 
 An offline Streamlit interface is available at [`dashboard/app.py`](dashboard/app.py). It demonstrates healthy responses, timeouts, HTTP 503 failures, and recovery using the actual adapter, capability registry, canonical request, and circuit-breaker implementation with a deterministic in-memory transport.
 
 ```bash
-python -m pip install -e ".[dashboard]"
+python -m pip install -e .
+python -m pip install -r requirements-dashboard.txt
 streamlit run dashboard/app.py
 ```
 
