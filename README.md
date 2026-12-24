@@ -436,3 +436,26 @@ If you use this proof of concept in research or engineering work, cite the softw
 
 No DOI is claimed for the moving repository branch. Cite a DOI-bearing archived release when one is available. This is a proof of concept, not a claim of live-provider or production reliability validation.
 
+
+
+## Interactive provider laboratory
+
+An offline Streamlit interface is available at [`dashboard/app.py`](dashboard/app.py). It demonstrates healthy responses, timeouts, HTTP 503 failures, and recovery using the actual adapter, capability registry, canonical request, and circuit-breaker implementation with a deterministic in-memory transport.
+
+```bash
+python -m pip install -e .
+python -m pip install -r requirements-dashboard.txt
+streamlit run dashboard/app.py
+```
+
+No API key or network connection is required. The interface makes independent simulated requests; the library does not automatically retry or replay generation requests. This demonstration does not establish live-provider performance or production readiness.
+
+## Deploy the provider laboratory
+
+The offline provider laboratory can be deployed as a Streamlit Community Cloud app after this change is merged:
+
+- Repository: `Hrithikesh-Computer/llm-api-resilience`
+- Main file: `dashboard/app.py`
+- Dependency file: root `requirements.txt`
+
+The app uses a deterministic in-memory transport and requires no provider API key. It does not contact live providers or report real provider performance.
