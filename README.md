@@ -440,7 +440,7 @@ No DOI is claimed for the moving repository branch. Cite a DOI-bearing archived 
 
 ## Interactive provider laboratory
 
-An offline Streamlit interface is available at [`dashboard/app.py`](dashboard/app.py). It demonstrates healthy responses, timeouts, HTTP 503 failures, and recovery using the actual adapter, capability registry, canonical request, and circuit-breaker implementation with a deterministic in-memory transport.
+The Streamlit lab at [`dashboard/app.py`](dashboard/app.py) defaults to **Groq live mode** and retains an offline resilience simulator.
 
 ```bash
 python -m pip install -e .
@@ -448,14 +448,18 @@ python -m pip install -r requirements-dashboard.txt
 streamlit run dashboard/app.py
 ```
 
-No API key or network connection is required. The interface makes independent simulated requests; the library does not automatically retry or replay generation requests. This demonstration does not establish live-provider performance or production readiness.
+Configure `GROQ_API_KEY` through Streamlit Cloud → App settings → Secrets (or a local environment variable). The app never asks users to paste a key into the interface and never prints credentials. The default model is `openai/gpt-oss-120b`; `GROQ_MODEL` may be set only to the model registered in `config/capabilities.json`. The endpoint is `https://api.groq.com/openai/v1`. Live requests may incur charges and send the entered prompt to Groq.
+
+Offline mode uses a deterministic in-memory transport for healthy, timeout, HTTP 503, and recovery scenarios. It does not contact a provider. Neither one live request nor the offline simulation establishes production reliability, latency, throughput, or model quality. The client does not automatically retry or replay requests.
 
 ## Deploy the provider laboratory
 
-The offline provider laboratory can be deployed as a Streamlit Community Cloud app after this change is merged:
+Streamlit Community Cloud configuration:
 
 - Repository: `Hrithikesh-Computer/llm-api-resilience`
 - Main file: `dashboard/app.py`
 - Dependency file: root `requirements.txt`
+- Required secret: `GROQ_API_KEY`
+- Optional environment variable: `GROQ_MODEL` (defaults to `openai/gpt-oss-120b`)
 
-The app uses a deterministic in-memory transport and requires no provider API key. It does not contact live providers or report real provider performance.
+Add the API key privately in Streamlit Cloud → App settings → Secrets. Do not put it in GitHub, README files, source code, or chat messages.
