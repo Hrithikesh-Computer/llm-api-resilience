@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from llm_resilience.circuit_breaker import (
@@ -117,3 +119,59 @@ def test_non_transport_exception_does_not_count_as_provider_failure():
 def test_invalid_configuration_is_rejected(kwargs, message):
     with pytest.raises(ValueError, match=message):
         CircuitBreakerLLMClient(FakeClient([]), **kwargs)
+
+
+
+def test_only_one_concurrent_half_open_recovery_probe_is_allowed():
+    clock = ManualClock()
+    probe_started = threading.Event()
+    release_probe = threading.Event()
+
+    class BlockingProbeClient(LLMClient):
+        def __init__(self):
+            self.calls = 0
+
+        def generate(self, request):
+            self.calls += 1
+            if self.calls == 1:
+                raise TransportTimeoutError("initial failure")
+            probe_started.set()
+            assert release_probe.wait(timeout=5), "test did not release recovery probe"
+            return RESPONSE
+
+    client = BlockingProbeClient()
+    breaker = CircuitBreakerLLMClient(
+        client, failure_threshold=1, recovery_timeout=2, clock=clock
+    )
+
+    with pytest.raises(TransportTimeoutError):
+        breaker.generate(REQUEST)
+
+    clock.advance(2)
+    results = []
+    errors = []
+
+    def run_probe():
+        try:
+            results.append(breaker.generate(REQUEST))
+        except BaseException as exc:
+            errors.append(exc)
+
+    probe_thread = threading.Thread(target=run_probe)
+    probe_thread.start()
+    try:
+        assert probe_started.wait(timeout=2), "recovery probe did not start"
+
+        with pytest.raises(CircuitBreakerOpenError, match="probe is already running"):
+            breaker.generate(REQUEST)
+
+        assert client.calls == 2
+    finally:
+        release_probe.set()
+        probe_thread.join(timeout=2)
+
+    assert not probe_thread.is_alive()
+    assert errors == []
+    assert results == [RESPONSE]
+    assert client.calls == 2
+    assert breaker.state is CircuitState.CLOSED
