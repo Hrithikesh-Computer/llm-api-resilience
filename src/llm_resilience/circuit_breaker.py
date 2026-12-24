@@ -46,7 +46,10 @@ class CircuitBreakerLLMClient(LLMClient):
             raise ValueError("failure_threshold must be a positive integer")
         if isinstance(recovery_timeout, bool) or not isinstance(recovery_timeout, (int, float)):
             raise ValueError("recovery_timeout must be a positive finite number")
-        timeout = float(recovery_timeout)
+        try:
+            timeout = float(recovery_timeout)
+        except OverflowError as exc:
+            raise ValueError("recovery_timeout must be a positive finite number") from exc
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("recovery_timeout must be a positive finite number")
         if not callable(clock):
