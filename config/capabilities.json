@@ -1,9 +1,10 @@
 {
-  "version": "2026-12-06-poc",
+  "version": "2026-12-24-groq-live-poc",
   "aliases": {
     "standard": "vendor-model-standard",
     "reasoning": "vendor-model-reasoning",
-    "anthropic": "anthropic-claude-standard"
+    "anthropic": "anthropic-claude-standard",
+    "groq": "openai/gpt-oss-120b"
   },
   "models": {
     "vendor-model-standard": {
@@ -21,6 +22,11 @@
       "supported": ["max_tokens", "temperature"],
       "unsupported": ["reasoning_effort", "response_format", "top_p"],
       "default_max_tokens": 1024
+    },
+    "openai/gpt-oss-120b": {
+      "surface": "chat_completions",
+      "supported": ["max_completion_tokens"],
+      "unsupported": ["temperature", "reasoning_effort", "response_format"]
     }
   }
 }
