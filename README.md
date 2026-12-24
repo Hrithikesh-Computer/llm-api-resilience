@@ -449,3 +449,13 @@ streamlit run dashboard/app.py
 ```
 
 No API key or network connection is required. The interface makes independent simulated requests; the library does not automatically retry or replay generation requests. This demonstration does not establish live-provider performance or production readiness.
+
+## Deploy the provider laboratory
+
+The offline provider laboratory can be deployed as a Streamlit Community Cloud app after this change is merged:
+
+- Repository: `Hrithikesh-Computer/llm-api-resilience`
+- Main file: `dashboard/app.py`
+- Dependency file: root `requirements.txt`
+
+The app uses a deterministic in-memory transport and requires no provider API key. It does not contact live providers or report real provider performance.
