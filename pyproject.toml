@@ -35,7 +35,6 @@ Changelog = "https://github.com/Hrithikesh-Computer/llm-api-resilience/blob/main
 [project.optional-dependencies]
 litellm = ["litellm>=1.75"]
 test = ["pytest>=8.0", "ruff>=0.11", "mypy>=2.3.1", "pip-audit>=2.9.0"]
-dashboard = ["streamlit>=1.40"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
