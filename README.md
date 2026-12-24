@@ -111,8 +111,7 @@ The [`InstrumentedTransport`](docs/observability.md) accepts an OpenTelemetry tr
 - **Transparent provider interchangeability:** canonical types reduce coupling,
   but capability profiles and payload behavior still require provider-specific
   verification.
-- **Automatic retries, circuit breaking, or fallback:** the transport makes
-  one request so a timeout cannot silently duplicate generation work.
+- **Automatic retries or provider fallback:** the transport makes one request so a timeout cannot silently duplicate generation work. An optional in-process circuit breaker can fail fast after repeated transport failures; it does not replay requests.
 - **Prompt-injection defenses, output schemas, or tool execution:** this package
   is an API boundary, not an agent runtime; model text is not authorization.
 
@@ -137,7 +136,7 @@ The [`InstrumentedTransport`](docs/observability.md) accepts an OpenTelemetry tr
 ## Limitations and Non-Goals
 
 - This is a proof-of-concept, not a production-ready client or reliability layer.
-- Requests are not retried. There is no circuit breaker, rate limiter, connection pool, or fallback provider. `is_retryable_error()` is only a transient-failure classification; it does not mean replay is safe.
+- Requests are not retried. An optional in-process circuit breaker is available, but there is no distributed breaker, rate limiter, connection pool, or fallback provider. `is_retryable_error()` is only a transient-failure classification; it does not mean replay is safe.
 - HTTP transport timeout defaults to 30 seconds and may be configured per transport. It is the underlying blocking operation timeout, not a total request deadline; synchronous requests have no cancellation API.
 - The adapter rejects serialized JSON requests larger than 1 MiB before invoking a transport, and the HTTP transport independently enforces the same request cap before network I/O. It requires an absolute HTTPS base URL, permits only same-origin HTTPS redirects, and reads at most 1 MiB plus one response byte before rejecting an oversized response. It targets an OpenAI-compatible chat-completions path; provider-specific behavior is not verified by live tests.
 - Capability profiles are illustrative configuration, not verified provider contracts. The LiteLLM- and GoModel-shaped adapters do not call or configure those products.
@@ -320,7 +319,8 @@ and fixtures rather than being hidden behind stronger abstraction.
 The suite asserts only the canonical behavior shared by adapters. It does not
 implement retries or claim live provider compatibility. `is_retryable_error`
 classifies normalized failures for callers; the library still makes one request
-per `generate` call.
+per `generate` call. The optional circuit breaker wraps an `LLMClient` and can
+reject calls while a provider is failing without replaying a generation.
 
 ## Resilience boundary
 
@@ -331,7 +331,7 @@ per `generate` call.
 | Retry classification | Implemented, advisory only | Timeout/network errors and HTTP 408, 429, and 5xx are transient; this says nothing about duplicate-generation safety |
 | Automatic retry, backoff, jitter | Not implemented | One attempt per `generate`; no exponential backoff or jitter |
 | Rate limiting | Not implemented | 429 is classified, but no local or distributed limiter/budget exists |
-| Circuit breaker | Not implemented | No breaker state or half-open probing |
+| Circuit breaker | Optional, in-process | `CircuitBreakerLLMClient` opens after a configurable number of normalized transport failures, then permits one half-open recovery probe. It does not retry or coordinate across processes. |
 | Cancellation/deadline propagation | Not implemented | Synchronous HTTP call cannot be cancelled via the client API; timeout is per blocking operation |
 | Duplicate-request protection | Not implemented | No idempotency key or provider-independent deduplication |
 | Observability | Basic | Start, success, and normalized failure events include trace ID; failure logs contain error type and HTTP status only, not request/response data |
@@ -348,6 +348,7 @@ and budget handling, and failure-injection tests before it can replay requests.
 - `src/llm_resilience/types.py`: canonical request and response types
 - `src/llm_resilience/port.py`: business-facing LLM port
 - `src/llm_resilience/policy.py`: capability registry
+- `src/llm_resilience/circuit_breaker.py`: opt-in, single-process circuit breaker
 - `config/capabilities.json`: owned capability override configuration
 - `src/llm_resilience/inhouse_adapter.py`: thin vendor adapter
 - `src/llm_resilience/litellm_adapter.py`: candidate adopted-tool shape
