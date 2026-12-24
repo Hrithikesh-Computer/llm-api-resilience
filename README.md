@@ -102,6 +102,26 @@ flowchart LR
     local -.-> note
 ```
 
+### Optional live provider smoke test
+
+A manual GitHub Actions workflow can validate one real OpenAI-compatible provider
+request without exposing prompt or response content in the workflow log.
+
+1. In repository Settings → Environments, create `live-provider-smoke`.
+2. Add environment secrets `LLM_PROVIDER_URL` (the provider's HTTPS API base URL)
+   and `LLM_API_KEY`. Never commit these values.
+3. Optionally add environment variable `LLM_MODEL_ALIAS`; it defaults to
+   `standard` and must exist in `config/capabilities.json`.
+4. Run **Manual live provider smoke test** from Actions.
+
+The workflow is manual-only, uses the locked dependency set, and sends one
+short request with an eight-token output limit. It reports the model alias,
+elapsed time, and token usage, but never prints prompt or response content.
+The call may incur provider charges. Do not use a production account unless
+the cost and data-handling implications are understood. A successful smoke
+test validates one request path only; it does not establish general provider
+compatibility, reliability, or production readiness.
+
 ### Optional observability instrumentation
 
 The [`InstrumentedTransport`](docs/observability.md) accepts an OpenTelemetry tracer from the host application and emits low-cardinality request spans without prompt, completion, header, or credential attributes. Its fake-tracer tests establish local instrumentation behavior only; OTLP collector and non-production validation remain external.

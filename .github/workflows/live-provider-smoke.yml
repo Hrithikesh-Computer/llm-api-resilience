@@ -1,0 +1,44 @@
+name: Manual live provider smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-provider-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    environment:
+      name: live-provider-smoke
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Check required environment secrets
+        env:
+          LLM_PROVIDER_URL: ${{ secrets.LLM_PROVIDER_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$LLM_PROVIDER_URL" ] || [ -z "$LLM_API_KEY" ]; then
+            echo "::error::Configure LLM_PROVIDER_URL and LLM_API_KEY in the live-provider-smoke environment."
+            exit 1
+          fi
+      - name: Install locked dependencies
+        run: uv sync --locked --extra test
+      - name: Run one low-token live request
+        env:
+          LLM_LIVE_TESTS: "1"
+          LLM_PROVIDER_URL: ${{ secrets.LLM_PROVIDER_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL_ALIAS: ${{ vars.LLM_MODEL_ALIAS }}
+        run: uv run --locked --extra test python scripts/live_provider_smoke.py
