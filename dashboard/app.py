@@ -32,7 +32,13 @@ def run_groq_request(prompt: str, max_output_tokens: int):
     if not api_key:
         raise RuntimeError("missing_groq_api_key")
 
-    model = os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip()
+    try:
+        secret_model = st.secrets.get("GROQ_MODEL", "")
+    except Exception:
+        secret_model = ""
+    model = str(
+        secret_model or os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL)
+    ).strip()
     registry = CapabilityRegistry(ROOT / "config" / "capabilities.json")
     transport = HttpTransport(GROQ_BASE_URL, api_key, timeout=45.0)
     client = InHouseChatAdapter(transport, registry, "groq")
