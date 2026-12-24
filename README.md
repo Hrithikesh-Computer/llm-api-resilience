@@ -122,6 +122,18 @@ the cost and data-handling implications are understood. A successful smoke
 test validates one request path only; it does not establish general provider
 compatibility, reliability, or production readiness.
 
+### Hosted dashboard access control
+
+The hosted dashboard keeps offline simulations available without a provider key.
+Groq live requests require the server-side `APP_ACCESS_PASSWORD` Streamlit
+Secret or environment variable. Configure a strong shared password before
+enabling live mode; without it, live requests fail closed. The dashboard also
+limits each prompt to 4,000 characters.
+
+This is a shared-password gate, not per-user identity or a production
+multi-tenant authentication system. Use an authenticated gateway or OIDC
+provider for broader access.
+
 ### Optional observability instrumentation
 
 The [`InstrumentedTransport`](docs/observability.md) accepts an OpenTelemetry tracer from the host application and emits low-cardinality request spans without prompt, completion, header, or credential attributes. Its fake-tracer tests establish local instrumentation behavior only; OTLP collector and non-production validation remain external.
