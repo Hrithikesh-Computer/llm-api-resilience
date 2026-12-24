@@ -109,6 +109,7 @@ def test_non_transport_exception_does_not_count_as_provider_failure():
         ({"recovery_timeout": 0}, "recovery_timeout"),
         ({"recovery_timeout": float("inf")}, "recovery_timeout"),
         ({"recovery_timeout": float("nan")}, "recovery_timeout"),
+        ({"recovery_timeout": 10**400}, "recovery_timeout"),
         ({"recovery_timeout": True}, "recovery_timeout"),
         ({"clock": None}, "clock"),
     ],
