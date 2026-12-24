@@ -1,6 +1,7 @@
 """Groq-backed LLM provider lab with an offline resilience simulator."""
 from __future__ import annotations
 
+import hmac
 import os
 import uuid
 from pathlib import Path
@@ -25,6 +26,32 @@ def get_groq_api_key() -> str:
     except Exception:
         secret_value = ""
     return str(secret_value or os.environ.get("GROQ_API_KEY", "")).strip()
+
+
+def require_live_access() -> bool:
+    """Require a shared server-side password before spending the Groq API key."""
+    try:
+        configured = st.secrets.get("APP_ACCESS_PASSWORD", "")
+    except Exception:
+        configured = ""
+    expected = str(configured or os.environ.get("APP_ACCESS_PASSWORD", ""))
+    if not expected:
+        st.error(
+            "Groq live mode is locked. Configure APP_ACCESS_PASSWORD in "
+            "Streamlit Secrets or the server environment."
+        )
+        return False
+    if st.session_state.get("live_mode_authenticated") is True:
+        return True
+    with st.form("groq-live-access"):
+        entered = st.text_input("Live mode access password", type="password")
+        submitted = st.form_submit_button("Unlock live mode")
+    if submitted:
+        if hmac.compare_digest(entered, expected):
+            st.session_state["live_mode_authenticated"] = True
+            st.rerun()
+        st.error("Incorrect access password.")
+    return st.session_state.get("live_mode_authenticated") is True
 
 
 def run_groq_request(prompt: str, max_output_tokens: int):
@@ -68,6 +95,8 @@ mode = st.radio(
 )
 
 if mode == "Groq (live)":
+    if not require_live_access():
+        st.stop()
     st.info(
         "Live mode sends your prompt to Groq. Provider usage may incur charges, "
         "and prompts are subject to Groq's data-handling terms."
@@ -77,6 +106,7 @@ if mode == "Groq (live)":
         "Prompt",
         placeholder="Ask Groq a question...",
         height=130,
+        max_chars=4000,
     )
     max_tokens = st.slider("Maximum output tokens", 32, 2048, 512, step=32)
     if st.button("Send to Groq", type="primary", disabled=not prompt.strip()):
