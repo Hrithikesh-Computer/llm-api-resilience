@@ -36,8 +36,11 @@ def require_live_access() -> bool:
         configured = ""
     expected = str(configured or os.environ.get("APP_ACCESS_PASSWORD", ""))
     if not expected:
-        st.error(
-            "Groq live mode is locked. Configure APP_ACCESS_PASSWORD in "
+        st.warning(
+            "Groq live mode is locked because APP_ACCESS_PASSWORD is not "
+            "configured. Choose Offline simulation above to run the local "
+            "failure scenarios without provider credentials or network calls. "
+            "To enable live Groq requests, configure APP_ACCESS_PASSWORD in "
             "Streamlit Secrets or the server environment."
         )
         return False
