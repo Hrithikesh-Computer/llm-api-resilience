@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - run: python -m pip install --upgrade pip==25.3
+      - run: python -m pip install --upgrade pip setuptools wheel
       - run: python -m pip install -e ".[test]"
       - name: Refresh evidence and commit the measured status
         run: |
