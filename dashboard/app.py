@@ -83,13 +83,16 @@ def run_groq_request(prompt: str, max_output_tokens: int):
 
 st.set_page_config(page_title="LLM Provider Resilience Lab", page_icon="🧪", layout="wide")
 st.title("LLM Provider Resilience Lab")
-st.caption(
-    "Groq is the default live provider. Offline failure simulations remain available "
-    "for deterministic resilience testing."
-)
+st.caption("Inspect one real provider request, then test failure handling in a controlled offline environment.")
+
+guide = st.columns(3)
+guide[0].markdown("**Live request** — Send one prompt through the Groq adapter and bounded HTTPS transport.")
+guide[1].markdown("**Offline scenarios** — Reproduce healthy, timeout, HTTP 503, and recovery sequences without network calls.")
+guide[2].markdown("**Inspect the boundary** — Review latency, token usage, circuit-breaker decisions, and limitations.")
+st.info("A live response is a single observation—not a reliability benchmark. Offline scenarios are deterministic simulations, not measurements of Groq or another provider.")
 
 mode = st.radio(
-    "Laboratory mode",
+    "Choose a test path",
     ["Groq (live)", "Offline simulation"],
     horizontal=True,
 )
@@ -99,14 +102,16 @@ if mode == "Groq (live)":
         st.stop()
     st.info(
         "Live mode sends your prompt to Groq. Provider usage may incur charges, "
-        "and prompts are subject to Groq's data-handling terms."
+        "and prompts are subject to Groq's data-handling terms. Only run content "
+        "you are comfortable sending to the configured provider."
     )
-    st.caption(f"Default model: {DEFAULT_GROQ_MODEL}")
+    st.caption(f"Configured model: {DEFAULT_GROQ_MODEL} · One request per run · No automatic retry or fallback")
     prompt = st.text_area(
-        "Prompt",
-        placeholder="Ask Groq a question...",
+        "Prompt to send",
+        placeholder="Example: Explain why an API client should use bounded timeouts and typed errors.",
         height=130,
         max_chars=4000,
+        help="Maximum 4,000 characters. Do not include credentials, confidential data, or personal information.",
     )
     max_tokens = st.slider("Maximum output tokens", 32, 2048, 512, step=32)
     if st.button("Send to Groq", type="primary", disabled=not prompt.strip()):
@@ -119,8 +124,9 @@ if mode == "Groq (live)":
             with st.spinner("Waiting for Groq..."):
                 try:
                     response = run_groq_request(prompt.strip(), max_tokens)
-                    st.subheader("Groq response")
+                    st.subheader("Provider response")
                     st.write(response.text)
+                    st.caption("This output is returned by the configured live model. Validate important technical or factual claims independently.")
                     left, middle, right = st.columns(3)
                     left.metric("Latency", f"{response.elapsed_ms} ms")
                     middle.metric(
@@ -153,8 +159,8 @@ if mode == "Groq (live)":
                         "configuration and server logs; credentials are not shown."
                     )
 else:
-    st.subheader("Offline resilience simulation")
-    st.caption("Uses a deterministic in-memory transport. No provider call or API key is used.")
+    st.subheader("Offline failure simulation")
+    st.caption("Uses a deterministic in-memory transport. No network request, provider credential, or paid model call is made.")
     mode_label = st.selectbox(
         "Provider scenario",
         [
@@ -173,14 +179,17 @@ else:
     attempts = st.slider("Independent requests to simulate", 1, 8, 5)
     threshold = st.slider("Circuit-breaker failure threshold", 1, 5, 3)
 
-    if st.button("Run simulation", type="primary"):
+    st.caption("Each row is a caller-initiated request. The circuit breaker blocks calls after the configured failure threshold; it does not replay failed requests.")
+    if st.button("Run offline simulation", type="primary"):
         result = run_simulation(scenario, attempts, threshold)
+        st.markdown("#### Simulation outcome")
         a, b, c, d = st.columns(4)
         a.metric("Successful", result["successes"])
         b.metric("Provider failures", result["failures"])
         c.metric("Blocked by breaker", result["blocked"])
         d.metric("Final breaker state", result["breaker_state"].upper())
         st.dataframe(result["rows"], use_container_width=True, hide_index=True)
+        st.caption("Read the request sequence from top to bottom. A blocked request did not reach the synthetic transport.")
         if result["successes"]:
             st.success("At least one simulated request completed.")
         if result["breaker_state"] == "open":
@@ -194,7 +203,7 @@ else:
             "caller-initiated request."
         )
 
-with st.expander("What this lab does and does not prove"):
+with st.expander("Interpretation, safety, and evidence limits"):
     st.markdown(
         "- Groq live mode sends one real request through the repository's OpenAI-compatible adapter and bounded HTTPS transport.\n"
         "- Offline mode uses a deterministic in-memory transport and exercises the local adapter and circuit breaker.\n"
