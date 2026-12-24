@@ -28,20 +28,24 @@ def get_groq_api_key() -> str:
     return str(secret_value or os.environ.get("GROQ_API_KEY", "")).strip()
 
 
-def require_live_access() -> bool:
-    """Require a shared server-side password before spending the Groq API key."""
+def get_live_access_password() -> str:
+    """Read the shared live-mode access gate from server-side configuration."""
     try:
         configured = st.secrets.get("APP_ACCESS_PASSWORD", "")
     except Exception:
         configured = ""
-    expected = str(configured or os.environ.get("APP_ACCESS_PASSWORD", ""))
+    return str(configured or os.environ.get("APP_ACCESS_PASSWORD", ""))
+
+
+def require_live_access() -> bool:
+    """Require a shared server-side password before spending the Groq API key."""
+    expected = get_live_access_password()
     if not expected:
         st.warning(
             "Groq live mode is locked because APP_ACCESS_PASSWORD is not "
-            "configured. Choose Offline simulation above to run the local "
-            "failure scenarios without provider credentials or network calls. "
-            "To enable live Groq requests, configure APP_ACCESS_PASSWORD in "
-            "Streamlit Secrets or the server environment."
+            "configured. Offline simulation is available without a provider "
+            "credential or network call. To enable live Groq requests, configure "
+            "APP_ACCESS_PASSWORD in Streamlit Secrets or the server environment."
         )
         return False
     if st.session_state.get("live_mode_authenticated") is True:
@@ -177,9 +181,11 @@ guide[1].markdown("**Offline scenarios** — Reproduce healthy, timeout, HTTP 50
 guide[2].markdown("**Inspect the boundary** — Review latency, token usage, circuit-breaker decisions, and limitations.")
 st.info("A live response is a single observation—not a reliability benchmark. Offline scenarios are deterministic simulations, not measurements of Groq or another provider.")
 
+live_mode_ready = bool(get_live_access_password() and get_groq_api_key())
 mode = st.radio(
     "Choose a test path",
     ["Groq (live)", "Offline simulation"],
+    index=0 if live_mode_ready else 1,
     horizontal=True,
 )
 
@@ -247,6 +253,18 @@ if mode == "Groq (live)":
 else:
     st.subheader("Offline failure simulation")
     st.caption("Uses a deterministic in-memory transport. No network request, provider credential, or paid model call is made.")
+    if not live_mode_ready:
+        if not get_live_access_password():
+            st.info(
+                "Live Groq mode is not enabled on this deployment. You can use "
+                "all offline scenarios now; a server-side APP_ACCESS_PASSWORD "
+                "and GROQ_API_KEY are required to unlock paid requests."
+            )
+        else:
+            st.info(
+                "GROQ_API_KEY is not configured. Offline scenarios remain fully "
+                "available without external provider calls."
+            )
     mode_label = st.selectbox(
         "Provider scenario",
         [
