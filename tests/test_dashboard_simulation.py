@@ -10,8 +10,8 @@ from dashboard.simulation import run_simulation
     ("mode", "expected_success", "expected_failure", "expected_blocked", "state"),
     [
         ("healthy", 5, 0, 0, "closed"),
-        ("timeout", 3, 3, 2, "open"),
-        ("http_503", 3, 3, 2, "open"),
+        ("timeout", 0, 3, 2, "open"),
+        ("http_503", 0, 3, 2, "open"),
         ("recover_after_one_failure", 4, 1, 0, "closed"),
     ],
 )
