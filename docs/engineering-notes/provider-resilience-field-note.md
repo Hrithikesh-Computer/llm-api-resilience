@@ -54,3 +54,9 @@ No tool execution, automatic retry, provider failover, live compatibility valida
 - `docs/architecture.mmd`
 - `tests/test_circuit_breaker.py`
 - `tests/test_transport.py`
+
+
+## Portfolio and distribution links
+
+- Portfolio case study: https://github.com/Hrithikesh-Computer/Hrithikesh-Computer/blob/main/docs/case-studies/llm-provider-contracts.md
+- Review-only distribution derivatives: [Technical evidence drafts](https://github.com/Hrithikesh-Computer/Hrithikesh-Computer/blob/main/docs/distribution-drafts/TECHNICAL_EVIDENCE_DERIVATIVES.md). These are outlines, not published posts.
