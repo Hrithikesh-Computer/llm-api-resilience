@@ -32,6 +32,9 @@ class CircuitBreakerLLMClient(LLMClient):
     Only normalized TransportError failures count towards the threshold.
     Unexpected exceptions are propagated and never retried. After the recovery
     timeout, exactly one caller is allowed to probe the underlying client.
+
+    State generations prevent a request that began in an older circuit state
+    from overwriting a newer OPEN or HALF_OPEN decision when it completes late.
     """
 
     def __init__(
@@ -63,6 +66,7 @@ class CircuitBreakerLLMClient(LLMClient):
         self._failure_count = 0
         self._opened_at: float | None = None
         self._probe_in_flight = False
+        self._generation = 0
 
     @property
     def state(self) -> CircuitState:
@@ -82,33 +86,41 @@ class CircuitBreakerLLMClient(LLMClient):
                 if now - self._opened_at < self._recovery_timeout:
                     raise CircuitBreakerOpenError("LLM provider circuit is open")
                 self._state = CircuitState.HALF_OPEN
+                self._generation += 1
 
             if self._state is CircuitState.HALF_OPEN:
                 if self._probe_in_flight:
                     raise CircuitBreakerOpenError("LLM provider recovery probe is already running")
                 self._probe_in_flight = True
 
+            generation = self._generation
+
         try:
             response = self._client.generate(request)
         except TransportError:
             with self._lock:
-                self._failure_count += 1
-                self._probe_in_flight = False
-                if self._state is CircuitState.HALF_OPEN or self._failure_count >= self._failure_threshold:
-                    self._state = CircuitState.OPEN
-                    self._opened_at = self._clock()
+                if generation == self._generation:
+                    self._failure_count += 1
+                    if self._state is CircuitState.HALF_OPEN or self._failure_count >= self._failure_threshold:
+                        self._state = CircuitState.OPEN
+                        self._opened_at = self._clock()
+                        self._probe_in_flight = False
+                        self._generation += 1
             raise
         except Exception:
             with self._lock:
-                if self._state is CircuitState.HALF_OPEN:
-                    self._state = CircuitState.OPEN
-                    self._opened_at = self._clock()
-                self._probe_in_flight = False
+                if generation == self._generation:
+                    if self._state is CircuitState.HALF_OPEN:
+                        self._state = CircuitState.OPEN
+                        self._opened_at = self._clock()
+                        self._generation += 1
+                    self._probe_in_flight = False
             raise
         else:
             with self._lock:
-                self._state = CircuitState.CLOSED
-                self._failure_count = 0
-                self._opened_at = None
-                self._probe_in_flight = False
+                if generation == self._generation:
+                    self._state = CircuitState.CLOSED
+                    self._failure_count = 0
+                    self._opened_at = None
+                    self._probe_in_flight = False
             return response

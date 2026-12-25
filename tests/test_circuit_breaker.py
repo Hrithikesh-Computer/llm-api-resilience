@@ -175,3 +175,61 @@ def test_only_one_concurrent_half_open_recovery_probe_is_allowed():
     assert results == [RESPONSE]
     assert client.calls == 2
     assert breaker.state is CircuitState.CLOSED
+
+
+def test_late_success_cannot_close_circuit_after_concurrent_failure():
+    first_request_started = threading.Event()
+    release_first_request = threading.Event()
+    second_request_failed = threading.Event()
+
+    class RacingClient(LLMClient):
+        def __init__(self):
+            self.calls = 0
+            self.lock = threading.Lock()
+
+        def generate(self, request):
+            with self.lock:
+                self.calls += 1
+                call_number = self.calls
+
+            if call_number == 1:
+                first_request_started.set()
+                assert release_first_request.wait(timeout=5)
+                return RESPONSE
+
+            second_request_failed.set()
+            raise TransportTimeoutError("concurrent provider failure")
+
+    client = RacingClient()
+    breaker = CircuitBreakerLLMClient(client, failure_threshold=1)
+    first_results = []
+    first_errors = []
+
+    def run_first_request():
+        try:
+            first_results.append(breaker.generate(REQUEST))
+        except BaseException as exc:
+            first_errors.append(exc)
+
+    first_thread = threading.Thread(target=run_first_request)
+    first_thread.start()
+    assert first_request_started.wait(timeout=2)
+
+    with pytest.raises(TransportTimeoutError, match="concurrent provider failure"):
+        breaker.generate(REQUEST)
+
+    assert second_request_failed.is_set()
+    assert breaker.state is CircuitState.OPEN
+
+    release_first_request.set()
+    first_thread.join(timeout=2)
+
+    assert not first_thread.is_alive()
+    assert first_errors == []
+    assert first_results == [RESPONSE]
+    assert breaker.state is CircuitState.OPEN
+    assert client.calls == 2
+
+    with pytest.raises(CircuitBreakerOpenError):
+        breaker.generate(REQUEST)
+    assert client.calls == 2
