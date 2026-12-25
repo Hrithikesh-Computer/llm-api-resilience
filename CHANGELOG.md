@@ -5,6 +5,10 @@ reviewed semantic-version release is created.
 
 ## Unreleased
 
+### Developer experience
+
+- Added the canonical light Streamlit theme to the resilience lab, aligning its canvas, surfaces, text, and primary accent with the shared portfolio tokens. This is a presentation-only change; provider and transport behavior are unchanged. ([PR #27](https://github.com/Hrithikesh-Computer/llm-api-resilience/pull/27), [commit](https://github.com/Hrithikesh-Computer/llm-api-resilience/commit/f223b022cbae304ef76e46d2d6ae1de41aef2dc5))
+
 ### Added
 
 - Architecture, ADR, threat-model, observability, and reliability
