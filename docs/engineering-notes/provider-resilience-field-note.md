@@ -59,7 +59,7 @@ No tool execution, automatic retry, provider failover, live compatibility valida
 ## Portfolio and distribution links
 
 - Portfolio case study: https://github.com/Hrithikesh-Computer/llm-api-resilience/blob/docs/provider-resilience-field-note-20261225/docs/engineering-notes/provider-resilience-field-note.md
-- Review-only distribution derivatives: [Technical evidence drafts](https://github.com/Hrithikesh-Computer/Hrithikesh-Computer/blob/docs/verified-technical-writing-20261225/docs/distribution-drafts/TECHNICAL_EVIDENCE_DERIVATIVES.md). These are outlines, not published posts.
+- Review-only distribution derivatives: [Technical evidence drafts](https://github.com/Hrithikesh-Computer/Hrithikesh-Computer/blob/main/docs/distribution-drafts/TECHNICAL_EVIDENCE_DERIVATIVES.md). These are outlines, not published posts.
 
 
 ---
