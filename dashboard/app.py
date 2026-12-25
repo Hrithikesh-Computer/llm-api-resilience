@@ -292,7 +292,38 @@ else:
         b.metric("Provider failures", result["failures"])
         c.metric("Blocked by breaker", result["blocked"])
         d.metric("Final breaker state", result["breaker_state"].upper())
+        st.markdown("#### Outcome distribution")
+        st.bar_chart(
+            {
+                "Requests": {
+                    "Successful": result["successes"],
+                    "Provider failure": result["failures"],
+                    "Blocked by breaker": result["blocked"],
+                }
+            },
+            horizontal=True,
+            height=240,
+        )
+        st.markdown("#### Request-by-request trace")
         st.dataframe(result["rows"], use_container_width=True, hide_index=True)
+        st.markdown("#### Resilience decision path")
+        flow = """digraph resilience {
+          graph [rankdir=LR, bgcolor="transparent", pad="0.25", nodesep="0.35", ranksep="0.55"];
+          node [shape=box, style="rounded,filled", fillcolor="#eef4ff", color="#8aa7d6", fontname="Arial", fontsize=10, margin="0.14,0.09"];
+          edge [color="#91a4bf", arrowsize=0.7];
+          request [label="Caller request"];
+          breaker [label="Circuit breaker"];
+          transport [label="Provider transport"];
+          success [label="Success"];
+          failure [label="Failure counted"];
+          blocked [label="Fail fast / blocked"];
+          request -> breaker;
+          breaker -> transport [label="closed"];
+          transport -> success [label="response"];
+          transport -> failure [label="error"];
+          breaker -> blocked [label="open"];
+        }"""
+        st.graphviz_chart(flow, use_container_width=True)
         st.caption("Read the request sequence from top to bottom. A blocked request did not reach the synthetic transport.")
         if result["successes"]:
             st.success("At least one simulated request completed.")
