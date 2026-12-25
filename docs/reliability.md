@@ -41,6 +41,4 @@ and is exercised by the focused circuit-breaker tests.
 
 This is local thread-level state protection. It does not coordinate breaker
 state across processes or hosts, and it does not establish live-provider
-behavior or production traffic outcomes. See [PR #28](https://github.com/Hrithikesh-Computer/llm-api-resilience/pull/28)
-and [Security run #51794225637](https://github.com/Hrithikesh-Computer/llm-api-resilience/actions/runs/51794225637)
-for the proposed code and its hosted verification.
+behavior or production traffic outcomes. The generation-guard change is merged in [PR #28](https://github.com/Hrithikesh-Computer/llm-api-resilience/pull/28). The post-merge [Security run #51799639171](https://github.com/Hrithikesh-Computer/llm-api-resilience/actions/runs/51799639171) passed pytest, the offline evaluation command, Ruff, mypy, dependency audit, SBOM, Gitleaks, and CodeQL. These checks do not establish live-provider behavior or production traffic outcomes.
