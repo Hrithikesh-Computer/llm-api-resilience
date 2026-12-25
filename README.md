@@ -481,3 +481,8 @@ Add the API key privately in Streamlit Cloud → App settings → Secrets. Do no
 ## Portfolio presentation
 
 Public-facing portfolio copy follows the [canonical brand system](https://github.com/Hrithikesh-Computer/Hrithikesh-Computer/blob/main/docs/BRAND_SYSTEM.md). Repository-specific technical terminology, evidence boundaries, and operating instructions remain authoritative here.
+
+
+## Verified technical note
+
+See [provider-resilience-field-note.md](docs/engineering-notes/provider-resilience-field-note.md) for the inspected architecture, test evidence, failure modes, and measurement boundaries.
