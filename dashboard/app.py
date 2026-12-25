@@ -92,82 +92,41 @@ st.set_page_config(page_title="LLM Provider Resilience Lab", page_icon="🧪", l
 
 st.markdown(
     """<style>
-:root { color-scheme: light; }
-[data-testid="stAppViewContainer"] {
-  background: linear-gradient(180deg, #f7f9fc 0%, #f1f4fa 100%);
-  color: #172033;
+:root {
+  color-scheme: light;
+  --brand-canvas: #F7F8FA; --brand-surface: #FFFFFF;
+  --brand-subtle: #EEF1F6; --brand-ink: #172033;
+  --brand-muted: #5F6B7A; --brand-border: #DDE3EC;
+  --brand-accent: #3157D5; --brand-accent-soft: #E9EEFF;
+  --brand-deep: #111A2E; --brand-focus: #B9F3DD;
 }
-[data-testid="stHeader"] { background: rgba(255,255,255,.88); }
-.block-container { max-width: 1280px; padding-top: 2.1rem; padding-bottom: 4rem; }
-h1, h2, h3 { color: #14223a; letter-spacing: -.035em; }
-h1 { font-weight: 800; }
-h2, h3 { font-weight: 750; }
+[data-testid="stAppViewContainer"] { background: var(--brand-canvas); color: var(--brand-ink); }
+[data-testid="stHeader"] { background: rgba(255,255,255,.94); }
+.block-container { max-width: 1280px; padding: 2rem 1.5rem 4rem; }
+h1, h2, h3 { color: var(--brand-ink); letter-spacing: -.025em; }
+h1 { font-weight: 750; } h2, h3 { font-weight: 700; }
 p, li { line-height: 1.65; }
-[data-testid="stSidebar"] {
-  background: #13233b;
-  border-right: 1px solid #233a5c;
-}
-[data-testid="stSidebar"] * { color: #e8eef8; }
-[data-testid="stSidebar"] input,
-[data-testid="stSidebar"] textarea,
-[data-testid="stSidebar"] [data-baseweb="select"] * {
-  color: #172033;
-}
-[data-testid="stMetric"] {
-  padding: 1rem 1.1rem;
-  background: #fff;
-  border: 1px solid #e3e9f2;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(19,35,59,.045);
-}
-[data-testid="stMetricLabel"] { color: #66758b; font-weight: 650; }
-[data-testid="stMetricValue"] { color: #18345b; font-weight: 800; }
-[data-testid="stTabs"] [role="tablist"] {
-  gap: .4rem;
-  border-bottom: 1px solid #dde5f0;
-}
-[data-testid="stTabs"] [role="tab"] {
-  border-radius: 10px 10px 0 0;
-  font-weight: 700;
-}
-[data-testid="stTabs"] [aria-selected="true"] {
-  color: #2458c5;
-  border-bottom-color: #2458c5;
-}
-[data-testid="stExpander"] {
-  border: 1px solid #e0e7f1;
-  border-radius: 14px;
-  background: rgba(255,255,255,.8);
-  overflow: hidden;
-}
-[data-testid="stDataFrame"], [data-testid="stTable"] {
-  border: 1px solid #e0e7f1;
-  border-radius: 12px;
-  overflow: hidden;
-}
-[data-testid="stTextInput"] input,
-[data-testid="stTextArea"] textarea,
-[data-testid="stNumberInput"] input,
-[data-testid="stSelectbox"] [data-baseweb="select"],
-[data-testid="stMultiSelect"] [data-baseweb="select"] {
-  border-radius: 10px;
-}
-.stButton button, [data-testid="stFormSubmitButton"] button {
-  min-height: 2.65rem;
-  border-radius: 999px;
-  font-weight: 750;
-  padding-inline: 1.2rem;
-}
-.stButton button[kind="primary"], [data-testid="stFormSubmitButton"] button[kind="primary"] {
-  background: #2458c5;
-  border-color: #2458c5;
-}
-[data-testid="stAlert"] { border-radius: 13px; }
-@media (max-width: 700px) {
-  .block-container { padding: 1.3rem 1rem 3rem; }
-  h1 { font-size: 1.9rem; }
-  [data-testid="stMetric"] { padding: .8rem; }
-}
+[data-testid="stSidebar"] { background: var(--brand-deep); border-right: 1px solid #26344D; }
+[data-testid="stSidebar"] * { color: #F7F8FA; }
+[data-testid="stSidebar"] input, [data-testid="stSidebar"] textarea,
+[data-testid="stSidebar"] [data-baseweb="select"] * { color: var(--brand-ink); }
+[data-testid="stMetric"] { padding: 1rem; background: var(--brand-surface); border: 1px solid var(--brand-border); border-radius: 1rem; box-shadow: none; }
+[data-testid="stMetricLabel"] { color: var(--brand-muted); font-weight: 600; }
+[data-testid="stMetricValue"] { color: var(--brand-ink); font-weight: 750; }
+[data-testid="stTabs"] [role="tablist"] { gap: .5rem; border-bottom: 1px solid var(--brand-border); }
+[data-testid="stTabs"] [role="tab"] { border-radius: .625rem .625rem 0 0; font-weight: 650; }
+[data-testid="stTabs"] [aria-selected="true"] { color: var(--brand-accent); border-bottom-color: var(--brand-accent); }
+[data-testid="stExpander"] { border: 1px solid var(--brand-border); border-radius: 1rem; background: var(--brand-surface); overflow: hidden; }
+[data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid var(--brand-border); border-radius: .75rem; overflow: hidden; }
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input, [data-testid="stSelectbox"] [data-baseweb="select"],
+[data-testid="stMultiSelect"] [data-baseweb="select"] { border-radius: .625rem; }
+.stButton button, [data-testid="stFormSubmitButton"] button { min-height: 2.65rem; border-radius: .625rem; font-weight: 650; padding-inline: 1.1rem; }
+.stButton button[kind="primary"], [data-testid="stFormSubmitButton"] button[kind="primary"] { background: var(--brand-accent); border-color: var(--brand-accent); }
+:focus-visible { outline: 3px solid var(--brand-focus) !important; outline-offset: 2px !important; }
+[data-testid="stAlert"] { border-radius: .75rem; }
+@media (max-width: 700px) { .block-container { padding: 1.25rem 1rem 3rem; } h1 { font-size: 1.9rem; } [data-testid="stMetric"] { padding: .8rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>""",
     unsafe_allow_html=True,
 )
