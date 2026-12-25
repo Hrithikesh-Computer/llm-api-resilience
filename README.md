@@ -363,7 +363,7 @@ reject calls while a provider is failing without replaying a generation.
 | Retry classification | Implemented, advisory only | Timeout/network errors and HTTP 408, 429, and 5xx are transient; this says nothing about duplicate-generation safety |
 | Automatic retry, backoff, jitter | Not implemented | One attempt per `generate`; no exponential backoff or jitter |
 | Rate limiting | Not implemented | 429 is classified, but no local or distributed limiter/budget exists |
-| Circuit breaker | Optional, in-process | `CircuitBreakerLLMClient` opens after a configurable number of normalized transport failures, then permits one half-open recovery probe. It does not retry or coordinate across processes. |
+| Circuit breaker | Optional, in-process | `CircuitBreakerLLMClient` opens after a configurable number of normalized transport failures, then permits one half-open recovery probe. It does not retry or coordinate across processes. | See the [concurrent completion case study](docs/case-studies/circuit-breaker-concurrent-completions.md) for the stale-response regression scenario.
 | Cancellation/deadline propagation | Not implemented | Synchronous HTTP call cannot be cancelled via the client API; timeout is per blocking operation |
 | Duplicate-request protection | Not implemented | No idempotency key or provider-independent deduplication |
 | Observability | Basic | Start, success, and normalized failure events include trace ID; failure logs contain error type and HTTP status only, not request/response data |
