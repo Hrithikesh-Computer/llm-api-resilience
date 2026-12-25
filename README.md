@@ -477,3 +477,7 @@ Streamlit Community Cloud configuration:
 With neither secret configured, the app remains usable in offline simulation mode. Configuring only one secret does not enable live mode.
 
 Add the API key privately in Streamlit Cloud → App settings → Secrets. Do not put it in GitHub, README files, source code, or chat messages.
+
+## Portfolio presentation
+
+Public-facing portfolio copy follows the [canonical brand system](https://github.com/Hrithikesh-Computer/Hrithikesh-Computer/blob/main/docs/BRAND_SYSTEM.md). Repository-specific technical terminology, evidence boundaries, and operating instructions remain authoritative here.
