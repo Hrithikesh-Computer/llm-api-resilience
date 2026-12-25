@@ -3,8 +3,7 @@ name: Manual live provider smoke test
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: live-provider-smoke
@@ -12,6 +11,9 @@ concurrency:
 
 jobs:
   smoke:
+    permissions:
+      contents: read
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     environment:
       name: live-provider-smoke
