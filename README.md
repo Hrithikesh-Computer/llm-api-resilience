@@ -452,7 +452,7 @@ No DOI is claimed for the moving repository branch. Cite a DOI-bearing archived 
 
 ## Interactive provider laboratory
 
-The Streamlit lab at [`dashboard/app.py`](dashboard/app.py) defaults to **Groq live mode** and retains an offline resilience simulator.
+The Streamlit lab at [`dashboard/app.py`](dashboard/app.py) defaults to **offline simulation unless both** server-side `APP_ACCESS_PASSWORD` and `GROQ_API_KEY` are configured. When both are present, Groq live mode is selected by default and still requires the user to unlock it with the access password. Offline simulation remains available either way.
 
 ```bash
 python -m pip install -e .
@@ -460,7 +460,7 @@ python -m pip install -r requirements-dashboard.txt
 streamlit run dashboard/app.py
 ```
 
-Configure `GROQ_API_KEY` through Streamlit Cloud → App settings → Secrets (or a local environment variable). The app never asks users to paste a key into the interface and never prints credentials. The default model is `openai/gpt-oss-120b`; `GROQ_MODEL` may be set only to the model registered in `config/capabilities.json`. The endpoint is `https://api.groq.com/openai/v1`. Live requests may incur charges and send the entered prompt to Groq.
+To unlock live requests, configure both `APP_ACCESS_PASSWORD` and `GROQ_API_KEY` through Streamlit Cloud → App settings → Secrets (or the server environment for local hosting). Without either setting, the app opens directly in offline mode. The app never asks users to paste a key into the interface and never prints credentials. The default model is `openai/gpt-oss-120b`; `GROQ_MODEL` may be set only to the model registered in `config/capabilities.json`. The endpoint is `https://api.groq.com/openai/v1`. Live requests may incur charges and send the entered prompt to Groq.
 
 Offline mode uses a deterministic in-memory transport for healthy, timeout, HTTP 503, and recovery scenarios. It does not contact a provider. Neither one live request nor the offline simulation establishes production reliability, latency, throughput, or model quality. The client does not automatically retry or replay requests.
 
@@ -471,7 +471,9 @@ Streamlit Community Cloud configuration:
 - Repository: `Hrithikesh-Computer/llm-api-resilience`
 - Main file: `dashboard/app.py`
 - Dependency file: root `requirements.txt`
-- Required secret: `GROQ_API_KEY`
+- Required to enable live mode: `APP_ACCESS_PASSWORD` and `GROQ_API_KEY`
 - Optional environment variable: `GROQ_MODEL` (defaults to `openai/gpt-oss-120b`)
+
+With neither secret configured, the app remains usable in offline simulation mode. Configuring only one secret does not enable live mode.
 
 Add the API key privately in Streamlit Cloud → App settings → Secrets. Do not put it in GitHub, README files, source code, or chat messages.
