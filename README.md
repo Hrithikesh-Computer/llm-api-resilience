@@ -124,6 +124,8 @@ compatibility, reliability, or production readiness.
 
 ### Hosted dashboard access control
 
+**Hosted app:** [LLM Provider Resilience Lab](https://llm-provider-resilience-lab.streamlit.app/).
+
 The hosted dashboard keeps offline simulations available without a provider key.
 Groq live requests require the server-side `APP_ACCESS_PASSWORD` Streamlit
 Secret or environment variable. Configure a strong shared password before
