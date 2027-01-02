@@ -144,7 +144,7 @@ live_mode_ready = bool(get_live_access_password() and get_groq_api_key())
 mode = st.radio(
     "Choose a test path",
     ["Groq (live)", "Offline simulation"],
-    index=0 if live_mode_ready else 1,
+    index=1,  # Public visitors start with the zero-cost offline simulator.
     horizontal=True,
 )
 
