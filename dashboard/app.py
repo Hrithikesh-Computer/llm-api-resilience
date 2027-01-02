@@ -140,6 +140,7 @@ guide[1].markdown("**Offline scenarios** — Reproduce healthy, timeout, HTTP 50
 guide[2].markdown("**Inspect the boundary** — Review latency, token usage, circuit-breaker decisions, and limitations.")
 st.info("A live response is a single observation—not a reliability benchmark. Offline scenarios are deterministic simulations, not measurements of Groq or another provider.")
 
+live_mode_ready = bool(get_live_access_password() and get_groq_api_key())
 mode = st.radio(
     "Choose a test path",
     ["Groq (live)", "Offline simulation"],
